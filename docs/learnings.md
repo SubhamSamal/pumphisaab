@@ -147,6 +147,13 @@ Full transcription: `docs/data/notebook/2026-09-15-transcription.md`. Comparison
 - **Tanker short:** the unloading register's "Difference" is worked out until the last chamber is in, net of that period's sales, so it holds the day's own loss too. For a tanker finishing next day (05 Oct) the owner chose the shorts of the chambers unloaded that day (78 L), not the register's 159 L, so the day doesn't show a false excess.
 - **Method:** a one-off file in `supabase/fixes/` built from a transcription, totals checked in Python and then on a local copy rebuilt from the owner's 1 Oct data (read-only export query), refusing to run twice. Tankers left for the owner to type from the challans.
 
+## 4d. Checking all of October across the three notebooks (05 Nov 2026)
+- **The unloading register has only one dip before and one after per tanker**, except the separate 05 Oct sheet, so most tankers go in as one row. Its "Difference" is net of sales during unloading.
+- **Fuel can be bought outside and resold without touching our tank or meters** (07, 21, 23, 28 Oct; probably 27 Oct). The summary book adds these litres to sale, so meters and book differ by exactly that amount.
+- **Cash carries small gaps between the two books:** about ₹8 most days and ₹200-400 mid-month, partly mistakes recovered days later (₹6.60, ₹30, ₹100, ₹200).
+- **Shift book figures can be confirmed by re-adding the page to its "Bal".** That caught misread figures that a day total alone hides.
+- Many photos are motion-blurred; contrast boosting does not recover them. Re-photographing is the only fix.
+
 ## 5. Product learnings (from the design walkthrough and PRD review)
 - **The owner reads trends as pictures first (21 Oct):** a day-by-day list is "raw data, not a trend". Show a chart of the whole period, then the tapped day's details, with the raw list folded away.
 - **No reasons, ever.** Asking a manager "why" slows them and reads as blame. Flags go to the owner, who calls (D3, hard rule 7).
