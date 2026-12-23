@@ -4,7 +4,6 @@
   "description": "Same as the MS money day, but ₹300 Tiffin was paid from Shift A's drawer (so only ₹89,700 is counted) and ₹18,000 salary was paid by the owner. The Tiffin is added back to Shift A's Received; the salary is not. Difference stays 0.",
   "input": {
     "businessDate": "2026-10-01",
-    "priceConfirmed": true,
     "prices": [
       {
         "product": "MS",

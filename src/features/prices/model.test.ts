@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checkMargin, checkPrice, priceList, waitingForDay, waitingRequests, type PriceRequest } from "./model";
+import { checkMargin, checkPrice, priceList, waitingRequests, type PriceRequest } from "./model";
 
 const req = (over: Partial<PriceRequest>): PriceRequest => ({
   id: "r",
@@ -14,16 +14,6 @@ const req = (over: Partial<PriceRequest>): PriceRequest => ({
 });
 
 describe("price requests (D119)", () => {
-  it("finds the waiting request per fuel for a day, ignoring answered ones and other days", () => {
-    const list = [
-      req({ id: "a" }),
-      req({ id: "b", product: "MS", status: "KEPT" }),
-      req({ id: "c", dayId: "d2", product: "MS" }),
-    ];
-    expect(waitingForDay(list, "d1")).toEqual({ HSD: list[0] });
-    expect(waitingForDay(list, "d2")).toEqual({ MS: list[2] });
-  });
-
   it("lists every waiting request oldest first, for the owner", () => {
     const list = [req({ id: "late", createdAt: "2026-10-20T09:00:00Z" }), req({ id: "early", createdAt: "2026-10-19T07:00:00Z" }), req({ id: "done", status: "APPROVED" })];
     expect(waitingRequests(list).map((r) => r.id)).toEqual(["early", "late"]);

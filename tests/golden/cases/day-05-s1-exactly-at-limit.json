@@ -4,7 +4,6 @@
   "description": "Difference −40 L on 8,000 L is exactly 0.5%: still OK, no flag, Matched.",
   "input": {
     "businessDate": "2026-10-01",
-    "priceConfirmed": true,
     "prices": [
       {
         "product": "MS",

@@ -114,7 +114,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     else if (!started) status = "starting";
     else if (!session) status = "signedOut";
     else if (membershipQuery.isPending) status = "loading";
-    else if (membershipQuery.isError) status = "error";
+    // Only when it was never loaded: a refresh that fails without internet must not close the app's screens.
+    else if (membershipQuery.isLoadingError) status = "error";
     else if (!membershipQuery.data) status = "noPump";
     else status = "ready";
 

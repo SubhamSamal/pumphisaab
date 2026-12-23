@@ -4,7 +4,6 @@
   "description": "Tanker 14,000 L ordered, 28 L short (0.2%, OK). Dip rose from 59.8 to 119.8 cm = 7674.44 L, but the challan says 13,972 L received: differs by more than 0.5%, S6.",
   "input": {
     "businessDate": "2026-10-01",
-    "priceConfirmed": true,
     "prices": [
       {
         "product": "MS",

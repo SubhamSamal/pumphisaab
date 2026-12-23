@@ -64,7 +64,6 @@ insert into public.fuel_prices (pump_id, product, per_litre, starts_on) values
           tankers: [c.receipt],
           expenses: [],
           customerPayments: [],
-          priceConfirmed: false,
         },
         expected: { tankers: { [c.receipt.id]: c.expected } },
       });
@@ -126,7 +125,7 @@ insert into public.dip_chart_rows (pump_id, chart_id, dip_cm, volume_l)
       lines.push(`insert into public.business_days (id, pump_id, business_date) values (${yesterday}, ${pump}, '${input.businessDate}'::date - 1);`);
     }
     const reading = (dayId, td, type, cm, book) =>
-      `insert into public.tank_readings (pump_id, day_id, tank_id, reading_type, dip_cm, book_stock_l) values (${pump}, ${dayId}, ${tank(td.tankId)}, '${type}', ${cm ?? "null"}, ${book ?? "null"})`;
+      `insert into public.tank_readings (pump_id, day_id, tank_id, reading_type, dip_cm, book_stock_l) values (${pump}, ${dayId}, ${tank(td.tankId)}, '${type}', ${cm ?? "null"}, ${book ?? "null"}) on conflict (day_id, tank_id, reading_type) do update set dip_cm = excluded.dip_cm, book_stock_l = excluded.book_stock_l`;
     for (const td of input.tankDays) {
       const max = chartMax(input.tanks.find((t) => t.id === td.tankId).chart);
       if (td.yesterdayClosingDipCm !== undefined) lines.push(`${reading(yesterday, td, "CLOSING", td.yesterdayClosingDipCm)};`);
@@ -236,14 +235,11 @@ insert into public.dip_chart_rows (pump_id, chart_id, dip_cm, volume_l)
       }
     }
 
-    // Money (slice 4d): prices and Confirm, ways of payment, notes, cash, other totals, credit
+    // Money (slice 4d): prices, ways of payment, notes, cash, other totals, credit
     // slips (H7 refused on save), payments from customers.
     for (const pr of input.prices ?? []) {
       lines.push(`insert into public.fuel_prices (pump_id, product, per_litre, starts_on) values (${pump}, '${pr.product}', ${pr.perLitre}, '${pr.startsOn}');`);
     }
-    const confirm = (dayId) =>
-      `update public.business_days set ms_price = public.price_for(pump_id, 'MS', business_date), hsd_price = public.price_for(pump_id, 'HSD', business_date), price_confirmed_at = now() where id = ${dayId};`;
-    if (input.priceConfirmed) lines.push(confirm(day));
     const typeNames = new Set(["Cash", "Credit"]);
     for (const sh of input.shifts) for (const op of sh.otherPayments) typeNames.add(op.type);
     for (const cp of input.customerPayments) typeNames.add(cp.method);
@@ -271,7 +267,6 @@ insert into public.dip_chart_rows (pump_id, chart_id, dip_cm, volume_l)
     if (input.earlierSlipNumbers?.length) {
       const earlierDay = `'a3000000-0000-0000-0000-00000000${n}'`;
       lines.push(`insert into public.business_days (id, pump_id, business_date) values (${earlierDay}, ${pump}, '${input.businessDate}'::date - 10);`);
-      lines.push(confirm(earlierDay));
       addShift(earlierDay, `'${input.businessDate}'::date - 10`, "A");
       if (!customers.size) lines.push(`insert into public.credit_customers (pump_id, name) values (${pump}, 'Earlier customer');`);
       for (const no of input.earlierSlipNumbers) {

@@ -4,7 +4,6 @@
   "description": "No closing dip and no cash counted yet: no fuel or money result, no errors, not Matched yet.",
   "input": {
     "businessDate": "2026-10-01",
-    "priceConfirmed": true,
     "prices": [
       {
         "product": "MS",

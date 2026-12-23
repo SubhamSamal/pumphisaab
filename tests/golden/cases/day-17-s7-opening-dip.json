@@ -4,7 +4,6 @@
   "description": "MS opening 129.1 cm vs last night's 128.5 cm: 0.6 cm, beyond 0.5 cm (flag). HSD 128.9 vs 128.5: 0.4 cm (OK).",
   "input": {
     "businessDate": "2026-10-01",
-    "priceConfirmed": true,
     "prices": [
       {
         "product": "MS",

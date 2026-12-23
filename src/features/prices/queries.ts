@@ -1,6 +1,6 @@
 /**
- * Fuel prices and "Price is different" requests (D119). The database decides who may do what:
- * only the owner adds a price directly or answers a request; managers ask through request_price().
+ * Fuel prices (D129): only the owner adds a price; the database decides. Requests that managers sent
+ * before D129 can still be answered.
  * Numbers are read as text so no rupee passes through floating point (hard rule 3).
  */
 
@@ -70,21 +70,6 @@ function useAfterPriceChange(pumpId: string) {
     qc.invalidateQueries({ queryKey: ["daySetup", pumpId] });
     qc.invalidateQueries({ queryKey: ["day", pumpId] });
   };
-}
-
-/** "Price is different": one call per fuel that changed. From the owner, the price is added at once. */
-export function useRequestPrice(pumpId: string) {
-  const after = useAfterPriceChange(pumpId);
-  return useMutation({
-    mutationKey: ["save", "priceRequest"],
-    mutationFn: async ({ dayId, prices }: { dayId: string; prices: { product: Product; perLitre: string }[] }) => {
-      for (const p of prices) {
-        const { error } = await supabase.rpc("request_price", { p_day: dayId, p_product: p.product, p_per_litre: p.perLitre });
-        if (error) throw new Error(friendlyError(error, "Couldn't send the price. Try again."), { cause: error });
-      }
-    },
-    onSettled: after,
-  });
 }
 
 /** Owner: Approve (the price is added from its start date) or Keep old price. */

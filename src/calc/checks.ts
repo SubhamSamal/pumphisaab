@@ -126,12 +126,9 @@ export function checkNoNegatives(
     }));
 }
 
-/** H6: nothing money-related is worked out until today's prices are confirmed. */
-export function checkPrices(confirmed: boolean, prices: Partial<Record<Product, Decimal>>, fuelsInUse: Product[]): Issue[] {
+/** H6: nothing money-related is worked out for a fuel without a price. */
+export function checkPrices(prices: Partial<Record<Product, Decimal>>, fuelsInUse: Product[]): Issue[] {
   const issues: Issue[] = [];
-  if (!confirmed) {
-    issues.push({ code: "H6", severity: "hard", message: "Confirm today's price first." });
-  }
   for (const p of fuelsInUse) {
     if (!prices[p]) {
       issues.push({

@@ -4,7 +4,6 @@
   "description": "S10: MS-A's 5 L test measured 5.25 L (+0.25 L, +5.00%) is beyond the 0.5% limit; MS-B's 4.98 L (−0.40%) and 10.05 L for 10 L (exactly +0.50%) are within it. Tests still take the meter's litres off the sale, so the day is Matched; S10 is a flag only.",
   "input": {
     "businessDate": "2026-10-01",
-    "priceConfirmed": true,
     "prices": [
       {
         "product": "MS",

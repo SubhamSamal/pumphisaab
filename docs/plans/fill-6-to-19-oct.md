@@ -1,6 +1,6 @@
 # Filling 06-19 Oct from the notebooks (plan, 20 Oct 2026)
 
-Status: **widened to all of October (05 Nov): owner sent the three notebooks for 01-31 Oct. Check run from the notebooks; waiting for the owner's `supabase/fixes/2026-11-05-read-october.sql` result, clearer photos of the blurred pages and his answers. Nothing filled yet.** Same method as 2-5 Oct (`supabase/fixes/2026-10-10-fill-2-to-5-oct.sql`, learnings §4c): one one-off file in `supabase/fixes/`, tested on a local copy of the live data, which refuses to run twice or on top of anything already typed. Days stay DRAFT; the owner checks Review and submits them in order.
+Status: **06 Nov: owner confirmed the managers stopped after 05 Oct and the notebooks are the source of truth. Fill file built privately in `.local-oct/` (not committed, repo is public), tested locally: all 26 days fill and submit, and a second run is refused. Owner pasted it 06 Nov; result matches the local test. Days are DRAFT, owner to submit in order. Rules in D125.** Same method as 2-5 Oct (`supabase/fixes/2026-10-10-fill-2-to-5-oct.sql`, learnings §4c): one one-off file in `supabase/fixes/`, tested on a local copy of the live data, which refuses to run twice or on top of anything already typed. Days stay DRAFT; the owner checks Review and submits them in order.
 
 ## 1. What the owner sent (20 Oct)
 6 PDFs (42 pages) + 6 photos. Read page by page; duplicates ignored (`10-17 06.17` p7 = p8; 2-page spreads that repeat the next page).

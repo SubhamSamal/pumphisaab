@@ -4,7 +4,6 @@
   "description": "MS-A opening 19,850.00 but Shift A closed at 19,884.00, not approved: blocks submit. MS-B had an approved meter change: fine.",
   "input": {
     "businessDate": "2026-10-01",
-    "priceConfirmed": true,
     "prices": [
       {
         "product": "MS",

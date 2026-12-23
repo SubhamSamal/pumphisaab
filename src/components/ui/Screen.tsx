@@ -115,7 +115,7 @@ export function ScreenBody({ children, sticky }: { children: ReactNode; sticky?:
       </KeyboardSafeScroll>
       {sticky ? (
         <View className={wide ? "items-start px-8" : ""}>
-          <View className={`w-full ${wide ? "max-w-[496px]" : ""}`}>{sticky}</View>
+          <View className={`w-full ${wide ? "max-w-[512px]" : ""}`}>{sticky}</View>
         </View>
       ) : null}
     </View>

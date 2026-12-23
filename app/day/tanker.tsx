@@ -49,6 +49,7 @@ import { useMembership } from "@/features/session/SessionProvider";
 import { track } from "@/lib/analytics";
 import { addDays } from "@/lib/businessDay";
 import { Decimal } from "@/lib/decimal";
+import { loadError } from "@/lib/loadError";
 import { draftKey } from "@/lib/drafts";
 import { formSaveError } from "@/lib/outbox";
 import { fmtDate, fmtLitres, fmtRupees, MINUS } from "@/lib/format";
@@ -73,7 +74,7 @@ export default function TankerFormScreen() {
   const drafts = useDraftLoad<TankerDraft>(keyOfDraft);
   const [formNo, setFormNo] = useState(0);
 
-  const failed = setup.error ?? day.error ?? tankers.error ?? recent.error;
+  const failed = loadError(setup, day, tankers, recent);
   const ready = setup.data && day.data && tankers.data && recent.data && drafts.loaded;
   const existing = id ? tankers.data?.find((r) => r.id === id) : undefined;
 
@@ -211,8 +212,8 @@ function TankerForm({
     const r = readTypedNumber(raw, decimals);
     return r.kind === "ok" ? r.value : undefined;
   };
-  // Selling price from Today; margin set by the owner on that price (D64). Invoice price = selling − margin.
-  const selling = (f: Product) => day.confirmed[f] ?? day.now[f];
+  // The day's selling price; margin set by the owner on that price (D64). Invoice price = selling − margin.
+  const selling = (f: Product) => day.prices[f];
   const marginOf = (t: (typeof tanks)[number]) =>
     priceRowFor(setup, t.product, day.businessDate)?.margin ?? existing?.lines.find((l) => l.tankId === t.id)?.marginPerLitre ?? prefill[t.product]?.margin ?? null;
   const costOf = (t: (typeof tanks)[number]) => {

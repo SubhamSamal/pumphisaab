@@ -5,7 +5,7 @@ import { Text } from "./Text";
 
 export type SaveState = "saved" | "saving" | "offline";
 
-/** Icon + word: Saved (green), Saving… (neutral), Offline (amber), "Offline · 3 waiting" when saves wait on the phone. */
+/** Icon + word: Saved (green), Saving… (neutral), "Saved on this phone" (amber) while saves wait for the internet. */
 export function SaveIndicator({ state, waiting = 0 }: { state: SaveState; waiting?: number }) {
   const { colors } = useTheme();
   return (
@@ -14,7 +14,7 @@ export function SaveIndicator({ state, waiting = 0 }: { state: SaveState; waitin
       {state === "saving" ? <ActivityIndicator size="small" color={colors["text-secondary"]} /> : null}
       {state === "offline" ? <Icon name="offline" size="small" color="warning" /> : null}
       <Text variant="label" tone={state === "saved" ? "success" : state === "offline" ? "warning" : "secondary"}>
-        {state === "saved" ? "Saved" : state === "saving" ? "Saving…" : waiting > 0 ? `Offline · ${waiting} waiting` : "Offline"}
+        {state === "saved" ? "Saved" : state === "saving" ? "Saving…" : waiting > 0 ? "Saved on this phone" : "No internet"}
       </Text>
     </View>
   );

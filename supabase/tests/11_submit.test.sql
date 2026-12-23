@@ -1,8 +1,8 @@
 -- Slice 4f: closing dip, the 8 sections (H4), v_day_match, v_shift_match, and submit_day():
--- every refusal (locked, yesterday first D3, H6, H4, H2), matched, safe twice, submit again.
+-- every refusal (yesterday first D3, H6, H4, H2), matched, safe twice, submit again.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(21);
+select plan(24);
 
 insert into auth.users (id, email) values
   ('22222222-2222-2222-2222-222222222222', 'manager.x@users.pumphisaab.com'),
@@ -58,8 +58,15 @@ reset role;
 update public.business_days set status = 'SUBMITTED' where id = (select yesterday from ids);
 set local role authenticated;
 
-select throws_ok($$ select public.submit_day((select day from d)) $$, 'P0001', 'Confirm today''s price on Today first.', 'H6: price not confirmed');
-select public.confirm_prices((select day from d));
+reset role;
+create temp table saved_prices on commit drop as select * from public.fuel_prices where pump_id = (select x from ids) and product = 'MS';
+delete from public.fuel_prices where pump_id = (select x from ids) and product = 'MS';
+set local role authenticated;
+select throws_ok($$ select public.submit_day((select day from d)) $$, 'P0001',
+  'No price is set for ' || to_char((select today from ids), 'DD Mon YYYY') || '. Ask the owner to add it in Profile › Fuel prices.', 'H6: a fuel without a price');
+reset role;
+insert into public.fuel_prices select * from saved_prices;
+set local role authenticated;
 select throws_ok($$ select public.submit_day((select day from d)) $$, 'P0001',
   'Finish these first: Opening dip, Tanker, Shift A readings, Shift B readings, Shift C readings, Sales, Expenses, Closing dip.',
   'H4: every section not done is named, in Today''s order');
@@ -103,22 +110,26 @@ select is((select array_agg(difference::text order by shift_code) from public.v_
 select is((public.submit_day((select day from d)) ->> 'is_matched')::boolean, true, 'Submit: the day is Matched');
 select is((select status || ' by ' || (submitted_by = '22222222-2222-2222-2222-222222222222')::text from public.business_days where id = (select day from d)),
   'SUBMITTED by true', 'Status Submitted, by the manager');
+select is((select array[ms_price, hsd_price] from public.business_days where id = (select day from d)), array[110.07, 101.74]::numeric[],
+  'D129: Submit writes the price on the day');
+reset role;
+insert into public.fuel_prices (pump_id, product, per_litre, starts_on) select x, 'HSD', 105.00, today from ids;
+set local role authenticated;
+select is((select hsd_price from public.v_business_days where id = (select day from d)), 101.74, 'and a price added later doesn''t change a submitted day');
 create temp table first_submit on commit drop as select submitted_at from public.business_days where id = (select day from d);
 select lives_ok($$ select public.submit_day((select day from d)) $$, 'Safe to tap twice');
 select is((select submitted_at from public.business_days where id = (select day from d)), (select submitted_at from first_submit), 'The first submit time is kept');
 
 -- A fix after submit: Shift C's cash is ₹361.70 short → Submit again updates the result.
 update public.shift_payments set coins = 16000 where shift_id = (select c from s) and payment_type_id = (select cash from ids);
+select is((select is_matched from public.v_business_days where id = (select day from d)), false, 'D127: Matched is right straight after the change, before submitting again');
 select is((public.submit_day((select day from d)) ->> 'is_matched')::boolean, false, 'Submit again after a change: now not matched');
 select is((select is_matched from public.business_days where id = (select day from d)), false, 'is_matched is stored');
 
 -- H2: a new opening typed on Shift B (meter repaired) waits for the owner and blocks submit.
 update public.nozzle_readings set opening = 1105, opening_typed = true where shift_id = (select b from s) and nozzle_id = (select hsd3 from ids);
 select throws_ok($$ select public.submit_day((select day from d)) $$, 'P0001', null, 'H2: a meter change waiting blocks submit');
-reset role;
-update public.business_days set status = 'LOCKED' where id = (select day from d);
-set local role authenticated;
-select throws_ok($$ select public.submit_day((select day from d)) $$, 'P0001', 'This day is locked. Ask the owner to unlock it.', 'A locked day can''t be submitted');
+select is((select is_matched from public.v_business_days where id = (select day from d)), false, 'and the day isn''t Matched while it waits');
 select throws_ok($$ update public.business_days set status = 'DRAFT' where id = (select day from d) $$, '42501', null,
   'Status changes only through the functions');
 

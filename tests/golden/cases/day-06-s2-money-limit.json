@@ -4,7 +4,6 @@
   "description": "Shift A short exactly ₹100 (OK). Shift B short ₹100.01 (flag S2). Fuel matched.",
   "input": {
     "businessDate": "2026-10-01",
-    "priceConfirmed": true,
     "prices": [
       {
         "product": "MS",

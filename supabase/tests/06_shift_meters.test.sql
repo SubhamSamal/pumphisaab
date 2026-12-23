@@ -139,15 +139,15 @@ update public.nozzle_readings set opening = 1310 where shift_id = (select c from
 select is((select meter_change_status from public.nozzle_readings where shift_id = (select c from s) and nozzle_id = (select hsd3 from ids)),
   'PENDING', 'Changing an approved opening again waits for the owner again');
 
--- A locked day can't be changed.
+-- D127: a submitted day can still be changed.
 reset role;
-update public.business_days set status = 'LOCKED' where id = (select yday from d);
+update public.business_days set status = 'SUBMITTED' where id = (select yday from d);
 set local role authenticated;
-select throws_ok($$ update public.nozzle_readings set closing = 1001 where shift_id = (select yc from s) $$,
-  'P0001', 'This day is locked. Ask the owner to unlock it.', 'Readings on a locked day can''t be changed');
-select throws_ok($$ insert into public.nozzle_tests (pump_id, day_id, shift_id, nozzle_id, litres)
-  values ((select x from ids), (select yday from d), (select yc from s), (select hsd3 from ids), 5) $$,
-  'P0001', 'This day is locked. Ask the owner to unlock it.', 'Testing on a locked day can''t be added');
+select lives_ok($$ update public.nozzle_readings set closing = 1001 where shift_id = (select yc from s) $$,
+  'Readings on a submitted day can be changed');
+select lives_ok($$ insert into public.nozzle_tests (pump_id, day_id, shift_id, nozzle_id, litres)
+  values ((select x from ids), (select yday from d), (select yc from s), (select hsd3 from ids), 0.5) $$,
+  'Testing on a submitted day can be added');
 
 select * from finish();
 rollback;

@@ -14,7 +14,7 @@ export function useFuelTrend(pumpId: string, today: string | undefined) {
     enabled: Boolean(today),
     queryFn: async (): Promise<Trend> => {
       const days = await supabase
-        .from("business_days")
+        .from("v_business_days")
         .select("id, business_date, status, ms_price::text, hsd_price::text")
         .eq("pump_id", pumpId)
         .gte("business_date", trendFrom(today as string))

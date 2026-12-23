@@ -13,7 +13,7 @@ import { friendlyError } from "@/lib/errors";
 import { supabase } from "@/lib/supabase";
 import { countUses } from "./customers";
 import { registerOutboxRunner, saveOrQueue, useOutbox, useWaiting } from "./Outbox";
-import { overlayReadings, overlaySales, overlayShiftData } from "./outboxOverlay";
+import { overlayExpenses, overlayReadings, overlaySales, overlayShiftData } from "./outboxOverlay";
 
 // ─── Setup the day needs (tanks, charts, prices, rules) ───────────────────
 export type SetupTank = { id: string; label: string; product: Product; chartId: string; isActive: boolean };
@@ -98,22 +98,21 @@ export type Day = {
   id: string;
   businessDate: string;
   status: DayStatus;
+  /** Always false since migration 19 (D127: days don't lock). */
   isLocked: boolean;
   ownerOpened: boolean;
-  /** Prices the manager confirmed, and the owner's prices for this date now. */
-  confirmed: Partial<Record<Product, string>>;
-  now: Partial<Record<Product, string>>;
-  priceConfirmed: boolean;
+  /** The owner's price in force on this date, or the one written on the day at Submit (D129). A fuel without a price is left out. */
+  prices: Partial<Record<Product, string>>;
   noTanker: boolean;
   noExpenses: boolean;
-  /** Stored by submit_day (null until submitted). */
+  /** Worked out by the database for a submitted day (null until submitted). */
   isMatched: boolean | null;
   submittedAt: string | null;
   version: number;
 };
 
 const DAY_COLUMNS =
-  "id, business_date, status, is_locked, owner_opened, ms_price::text, hsd_price::text, ms_price_now::text, hsd_price_now::text, price_confirmed, no_tanker, no_expenses, is_matched, submitted_at, version";
+  "id, business_date, status, is_locked, owner_opened, ms_price::text, hsd_price::text, no_tanker, no_expenses, is_matched, submitted_at, version";
 
 type DayRow = {
   id: string;
@@ -123,9 +122,6 @@ type DayRow = {
   owner_opened: boolean;
   ms_price: string | null;
   hsd_price: string | null;
-  ms_price_now: string | null;
-  hsd_price_now: string | null;
-  price_confirmed: boolean;
   no_tanker: boolean;
   no_expenses: boolean;
   is_matched: boolean | null;
@@ -134,16 +130,13 @@ type DayRow = {
 };
 
 function toDay(r: DayRow): Day {
-  const pick = (ms: string | null, hsd: string | null) => ({ ...(ms ? { MS: ms } : {}), ...(hsd ? { HSD: hsd } : {}) });
   return {
     id: r.id,
     businessDate: r.business_date,
     status: r.status,
     isLocked: r.is_locked,
     ownerOpened: r.owner_opened,
-    confirmed: pick(r.ms_price, r.hsd_price),
-    now: pick(r.ms_price_now, r.hsd_price_now),
-    priceConfirmed: r.price_confirmed,
+    prices: { ...(r.ms_price ? { MS: r.ms_price } : {}), ...(r.hsd_price ? { HSD: r.hsd_price } : {}) },
     noTanker: r.no_tanker,
     noExpenses: r.no_expenses,
     isMatched: r.is_matched,
@@ -231,12 +224,8 @@ export function useTankReadings(dayId: string | undefined) {
   });
 }
 
-/**
- * Saves one tank's dip (and IOCL report stock). Keyed by day + tank + opening/closing, so saving
- * twice never makes two rows. Sends the version it read: if someone else saved in between, the
- * database refuses instead of overwriting.
- */
-export type TankReadingSave = { tankId: string; type: ReadingType; dipCm: string | null; bookStockLitres: string | null; version?: number };
+/** dipCm left out = only the IOCL stock changes; the dip stays as it is on the server. */
+export type TankReadingSave = { tankId: string; type: ReadingType; dipCm?: string | null; bookStockLitres: string | null };
 
 async function sendTankReading({ pumpId, dayId, ...input }: TankReadingSave & { pumpId: string; dayId: string }) {
   const { error } = await supabase.from("tank_readings").upsert(
@@ -245,9 +234,8 @@ async function sendTankReading({ pumpId, dayId, ...input }: TankReadingSave & { 
       day_id: dayId,
       tank_id: input.tankId,
       reading_type: input.type,
-      dip_cm: input.dipCm,
+      ...(input.dipCm !== undefined ? { dip_cm: input.dipCm } : {}),
       book_stock_l: input.type === "OPENING" ? input.bookStockLitres : null,
-      ...(input.version ? { version: input.version } : {}),
     },
     { onConflict: "day_id,tank_id,reading_type" },
   );
@@ -257,9 +245,9 @@ registerOutboxRunner("tankReading", (i) => sendTankReading(i as TankReadingSave 
 
 /**
  * Saves one tank's dip (and IOCL report stock). Keyed by day + tank + opening/closing, so saving
- * twice never makes two rows. Sends the version it read: if someone else saved in between, the
- * database refuses instead of overwriting. With no internet it waits in the outbox (D70; sent
- * later without the version: the latest save wins, D71).
+ * twice never makes two rows. With no internet it waits in the outbox (D70). The latest save wins
+ * (D71): no version is sent, because an "insert or update" always compares version 1 and would
+ * refuse every change to a row changed before.
  */
 export function useSaveTankReading(pumpId: string, dayId: string | undefined) {
   const qc = useQueryClient();
@@ -269,32 +257,13 @@ export function useSaveTankReading(pumpId: string, dayId: string | undefined) {
     mutationFn: (input: TankReadingSave) =>
       saveOrQueue(
         box,
-        { kind: "tankReading", key: `tankReading:${dayId}:${input.tankId}:${input.type}`, dayId: dayId as string, input: { ...input, version: undefined, pumpId, dayId } },
+        { kind: "tankReading", key: `tankReading:${dayId}:${input.tankId}:${input.type}${input.dipCm === undefined ? ":iocl" : ""}`, dayId: dayId as string, input: { ...input, pumpId, dayId } },
         () => sendTankReading({ ...input, pumpId, dayId: dayId as string }),
       ),
-    onSettled: () => qc.invalidateQueries({ queryKey: ["tankReadings", dayId] }),
+    // A closing dip is also the next morning's opening dip (D130), so every day's dips are read again.
+    onSettled: () => qc.invalidateQueries({ queryKey: ["tankReadings"] }),
   });
 }
-
-// ─── Day actions ──────────────────────────────────────────────────────────
-function useDayAction(pumpId: string, fn: "confirm_prices" | "lock_day" | "unlock_day") {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationKey: ["save", fn],
-    mutationFn: async (dayId: string) => {
-      const { error } = await supabase.rpc(fn, { p_day: dayId });
-      if (error) throw new Error(friendlyError(error, "Couldn't save. Try again."), { cause: error });
-    },
-    onSettled: () => {
-      qc.invalidateQueries({ queryKey: ["day", pumpId] });
-      qc.invalidateQueries({ queryKey: ["recentDays", pumpId] });
-    },
-  });
-}
-
-export const useConfirmPrices = (pumpId: string) => useDayAction(pumpId, "confirm_prices");
-export const useLockDay = (pumpId: string) => useDayAction(pumpId, "lock_day");
-export const useUnlockDay = (pumpId: string) => useDayAction(pumpId, "unlock_day");
 
 // ─── Shifts: meters, attendants, testing (slice 4b) ───────────────────────
 export type Shift = {
@@ -336,10 +305,11 @@ function isMissing(error: { code?: string } | null): boolean {
 export function useShiftData(dayId: string | undefined) {
   const readings = useWaiting("nozzleReading", dayId);
   const cash = useWaiting("openingCash", dayId);
+  const dones = useWaiting("salesDone", dayId);
   return useQuery({
     queryKey: ["shiftData", dayId],
     enabled: Boolean(dayId),
-    select: (data) => (readings.length || cash.length ? overlayShiftData(data, [...readings, ...cash]) : data),
+    select: (data) => (readings.length || cash.length || dones.length ? overlayShiftData(data, [...readings, ...cash, ...dones]) : data),
     queryFn: async (): Promise<ShiftData> => {
       const id = dayId as string;
       const testsWithMeasure = async () => {
@@ -413,7 +383,7 @@ async function check<T extends { error: unknown }>(p: PromiseLike<T>) {
   if (error) throw new Error(friendlyError(error, "Couldn't save. Try again."), { cause: error });
 }
 
-export type NozzleReadingSave = { shiftId: string; nozzleId: string; closing?: string | null; opening?: string | null; openingTyped?: boolean; version?: number | null };
+export type NozzleReadingSave = { shiftId: string; nozzleId: string; closing?: string | null; opening?: string | null; openingTyped?: boolean };
 
 async function sendNozzleReading({ pumpId, dayId, ...input }: NozzleReadingSave & { pumpId: string; dayId: string }) {
   await check(
@@ -425,7 +395,6 @@ async function sendNozzleReading({ pumpId, dayId, ...input }: NozzleReadingSave 
         nozzle_id: input.nozzleId,
         ...(input.closing !== undefined ? { closing: input.closing } : {}),
         ...(input.openingTyped !== undefined ? { opening_typed: input.openingTyped, opening: input.openingTyped ? input.opening : null } : {}),
-        ...(input.version ? { version: input.version } : {}),
       },
       { onConflict: "shift_id,nozzle_id" },
     ),
@@ -447,7 +416,7 @@ export function useSaveNozzleReading(pumpId: string, dayId: string | undefined) 
         kind: "nozzleReading",
         key: `nozzleReading:${input.shiftId}:${input.nozzleId}:${input.closing !== undefined ? "c" : ""}${input.openingTyped !== undefined ? "o" : ""}`,
         dayId: dayId as string,
-        input: { ...input, version: undefined, pumpId, dayId },
+        input: { ...input, pumpId, dayId },
       },
       () => sendNozzleReading({ ...input, pumpId, dayId: dayId as string }),
     ),
@@ -465,6 +434,26 @@ export function useSetAttendant(pumpId: string, dayId: string | undefined) {
     } else if (input.attendantId) {
       await check(supabase.from("shift_attendants").delete().eq("id", input.attendantId));
     }
+  });
+}
+
+/** Who worked the same shift the day before (D130: "Yes, same as yesterday"). Empty when nobody was ticked. */
+export function useYesterdayPeople(pumpId: string, date: string | undefined, code: string) {
+  return useQuery({
+    queryKey: ["yesterdayPeople", pumpId, date, code],
+    enabled: Boolean(date),
+    queryFn: async (): Promise<string[]> => {
+      const day = await supabase.from("business_days").select("id").eq("pump_id", pumpId).eq("business_date", addDays(date as string, -1)).maybeSingle();
+      if (day.error) throw day.error;
+      if (!day.data) return [];
+      const [shift, people] = await Promise.all([
+        supabase.from("shifts").select("id").eq("day_id", day.data.id).eq("shift_code", code).maybeSingle(),
+        supabase.from("shift_attendants").select("shift_id, staff_id").eq("day_id", day.data.id),
+      ]);
+      if (shift.error) throw shift.error;
+      if (people.error) throw people.error;
+      return people.data.filter((p) => p.shift_id === shift.data?.id).map((p) => p.staff_id as string);
+    },
   });
 }
 
@@ -786,11 +775,11 @@ export type SalesData = {
 
 export function useSalesData(dayId: string | undefined) {
   const payments = useWaiting("shiftPayment", dayId);
-  const counts = useWaiting("noteCount", dayId);
+  const dones = useWaiting("salesDone", dayId);
   return useQuery({
     queryKey: ["salesData", dayId],
     enabled: Boolean(dayId),
-    select: (data) => (payments.length || counts.length ? overlaySales(data, [...payments, ...counts]) : data),
+    select: (data) => (payments.length || dones.length ? overlaySales(data, [...payments, ...dones]) : data),
     queryFn: async (): Promise<SalesData> => {
       const id = dayId as string;
       const [payments, counts, slips, cps, money] = await Promise.all([
@@ -840,9 +829,12 @@ function useSalesSave<T>(dayId: string | undefined, key: string, fn: (input: T) 
 }
 
 export type ShiftPaymentSave = { shiftId: string; typeId: string; amount?: string | null; coins?: string | null };
-export type NoteCountSave = { shiftId: string; noteId: string; count: number; cashTypeId: string };
+
+/** Cash is one total since 09 Oct: a total typed for an old shift replaces its note-by-note count. */
+const clearNoteCounts = (shiftId: string) => check(supabase.from("cash_counts").update({ note_count: 0 }).eq("shift_id", shiftId).gt("note_count", 0));
 
 async function sendShiftPayment({ pumpId, dayId, ...input }: ShiftPaymentSave & { pumpId: string; dayId: string }) {
+  if (input.coins !== undefined) await clearNoteCounts(input.shiftId);
   await check(
     supabase.from("shift_payments").upsert(
       {
@@ -858,28 +850,11 @@ async function sendShiftPayment({ pumpId, dayId, ...input }: ShiftPaymentSave & 
   );
 }
 
-async function sendNoteCount({ pumpId, dayId, ...input }: NoteCountSave & { pumpId: string; dayId: string }) {
-  await check(
-    supabase
-      .from("cash_counts")
-      .upsert({ pump_id: pumpId, day_id: dayId, shift_id: input.shiftId, denomination_id: input.noteId, note_count: input.count }, { onConflict: "shift_id,denomination_id" }),
-  );
-  await check(
-    supabase
-      .from("shift_payments")
-      .upsert(
-        { pump_id: pumpId, day_id: dayId, shift_id: input.shiftId, payment_type_id: input.cashTypeId },
-        { onConflict: "shift_id,payment_type_id", ignoreDuplicates: true },
-      ),
-  );
-}
-
 async function sendOpeningCash(input: { shiftId: string; value: string | null }) {
   await check(supabase.from("shifts").update({ opening_cash: input.value }).eq("id", input.shiftId));
 }
 
 registerOutboxRunner("shiftPayment", (i) => sendShiftPayment(i as ShiftPaymentSave & { pumpId: string; dayId: string }));
-registerOutboxRunner("noteCount", (i) => sendNoteCount(i as NoteCountSave & { pumpId: string; dayId: string }));
 registerOutboxRunner("openingCash", (i) => sendOpeningCash(i as { shiftId: string; value: string | null }));
 
 /** One ₹ total for a way of payment in a shift (or the coins, for Cash). Keyed by shift + type. Waits in the outbox offline (D70). */
@@ -899,18 +874,6 @@ export function useSaveShiftPayment(pumpId: string, dayId: string | undefined) {
   );
 }
 
-/** How many of one note were counted in a shift's drawer. Saving the count also marks the cash as counted. */
-export function useSaveNoteCount(pumpId: string, dayId: string | undefined) {
-  const box = useOutbox();
-  return useSalesSave(dayId, "noteCount", (input: NoteCountSave) =>
-    saveOrQueue(
-      box,
-      { kind: "noteCount", key: `noteCount:${input.shiftId}:${input.noteId}`, dayId: dayId as string, input: { ...input, pumpId, dayId } },
-      () => sendNoteCount({ ...input, pumpId, dayId: dayId as string }),
-    ),
-  );
-}
-
 /** Cash already in the drawer at the start of a shift; null = use the previous shift's count (D46). */
 export function useSetOpeningCash(dayId: string | undefined) {
   const box = useOutbox();
@@ -924,25 +887,48 @@ export function useSetOpeningCash(dayId: string | undefined) {
 }
 
 /**
- * "Done" for a shift's sales (PRD F6): every way of payment still empty becomes ₹0, the cash counts
- * as counted (₹0 coins if nothing was typed), and the shift is marked done. Safe to tap twice.
+ * "Shift A done" (PRD F6, D130): what was typed is written in one go, ways of payment nobody typed
+ * become ₹0, and the shift is marked done. The cash must be typed: an empty drawer is typed as 0. Safe to
+ * tap twice; with no internet it waits in the outbox like the boxes themselves.
  */
+export type SalesDoneSave = {
+  shiftId: string;
+  cashTypeId: string;
+  /** Only what was typed on this phone; null = the saved cash stays. */
+  cash: string | null;
+  others: { typeId: string; amount: string }[];
+  /** Not typed here: ₹0 only if nobody saved a number, so another phone's money is never wiped. */
+  emptyTypeIds: string[];
+  at: string;
+};
+
+async function sendSalesDone({ pumpId, dayId, ...input }: SalesDoneSave & { pumpId: string; dayId: string }) {
+  const row = { pump_id: pumpId, day_id: dayId, shift_id: input.shiftId };
+  const onConflict = "shift_id,payment_type_id";
+  if (input.others.length) {
+    await check(supabase.from("shift_payments").upsert(input.others.map((o) => ({ ...row, payment_type_id: o.typeId, amount: o.amount })), { onConflict }));
+  }
+  if (input.emptyTypeIds.length) {
+    await check(supabase.from("shift_payments").upsert(input.emptyTypeIds.map((id) => ({ ...row, payment_type_id: id, amount: 0 })), { onConflict, ignoreDuplicates: true }));
+    await check(supabase.from("shift_payments").update({ amount: 0 }).eq("shift_id", input.shiftId).in("payment_type_id", input.emptyTypeIds).is("amount", null));
+  }
+  if (input.cash !== null) {
+    await clearNoteCounts(input.shiftId);
+    await check(supabase.from("shift_payments").upsert({ ...row, payment_type_id: input.cashTypeId, coins: input.cash }, { onConflict }));
+  }
+  await check(supabase.from("shifts").update({ sales_done_at: input.at }).eq("id", input.shiftId));
+}
+registerOutboxRunner("salesDone", (i) => sendSalesDone(i as SalesDoneSave & { pumpId: string; dayId: string }));
+
 export function useSalesDone(pumpId: string, dayId: string | undefined) {
+  const box = useOutbox();
   return useSalesSave(
     dayId,
     "salesDone",
-    async (input: { shiftId: string; types: PaymentType[]; existing: ShiftPayment[] }) => {
-      const missing = input.types.filter((t) => t.kind !== "CREDIT" && !input.existing.some((p) => p.shiftId === input.shiftId && p.typeId === t.id));
-      const emptyOther = input.types.filter(
-        (t) => t.kind === "OTHER" && input.existing.some((p) => p.shiftId === input.shiftId && p.typeId === t.id && p.amount === null),
-      );
-      const rows = [
-        ...missing.map((t) => ({ pump_id: pumpId, day_id: dayId, shift_id: input.shiftId, payment_type_id: t.id, ...(t.kind === "CASH" ? { coins: 0 } : { amount: 0 }) })),
-        ...emptyOther.map((t) => ({ pump_id: pumpId, day_id: dayId, shift_id: input.shiftId, payment_type_id: t.id, amount: 0 })),
-      ];
-      if (rows.length) await check(supabase.from("shift_payments").upsert(rows, { onConflict: "shift_id,payment_type_id" }));
-      await check(supabase.from("shifts").update({ sales_done_at: new Date().toISOString() }).eq("id", input.shiftId));
-    },
+    (input: SalesDoneSave) =>
+      saveOrQueue(box, { kind: "salesDone", key: `salesDone:${input.shiftId}`, dayId: dayId as string, input: { ...input, pumpId, dayId } }, () =>
+        sendSalesDone({ ...input, pumpId, dayId: dayId as string }),
+      ),
     [["shiftData", dayId]],
   );
 }
@@ -958,6 +944,26 @@ export function useAddCustomer(pumpId: string) {
       return data.id as string;
     },
     onSettled: () => qc.invalidateQueries({ queryKey: ["salesSetup", pumpId] }),
+  });
+}
+
+/** The last 60 days' slips, newest first: they find a vehicle's company and the next slip number (D130). */
+export type PastSlip = { vehicleNo: string; customerId: string; product: Product; slipNo: string };
+
+export function usePastSlips(pumpId: string) {
+  return useQuery({
+    queryKey: ["pastSlips", pumpId],
+    queryFn: async (): Promise<PastSlip[]> => {
+      const { data, error } = await supabase
+        .from("credit_sales")
+        .select("vehicle_no, customer_id, product, slip_no")
+        .eq("pump_id", pumpId)
+        .gte("created_at", new Date(Date.now() - 60 * 86_400_000).toISOString())
+        .order("created_at", { ascending: false })
+        .limit(1000);
+      if (error) throw error;
+      return data.map((x) => ({ vehicleNo: x.vehicle_no, customerId: x.customer_id, product: x.product, slipNo: x.slip_no }));
+    },
   });
 }
 
@@ -987,6 +993,7 @@ export function useSaveSlip(pumpId: string, dayId: string | undefined) {
           { onConflict: "id" },
         ),
       ),
+    [["pastSlips", pumpId]],
   );
 }
 
@@ -1059,9 +1066,11 @@ export type ExpenseRow = {
 };
 
 export function useExpenses(dayId: string | undefined) {
+  const waiting = useWaiting("drawerExpense", dayId);
   return useQuery({
     queryKey: ["expenses", dayId],
     enabled: Boolean(dayId),
+    select: (rows) => (waiting.length ? overlayExpenses(rows, waiting) : rows),
     queryFn: async (): Promise<ExpenseRow[]> => {
       const { data, error } = await supabase
         .from("expenses")
@@ -1105,6 +1114,28 @@ export function useSaveExpense(pumpId: string, dayId: string | undefined) {
       ),
     );
   });
+}
+
+/** Tea or fooding paid from a shift's drawer: one box in the shift (D130). amount null = nothing paid. */
+export type DrawerExpenseSave = { id: string; typeId: string; paidFrom: PaidFrom; amount: string | null };
+
+async function sendDrawerExpense({ pumpId, dayId, ...input }: DrawerExpenseSave & { pumpId: string; dayId: string }) {
+  if (input.amount === null) return check(supabase.from("expenses").delete().eq("id", input.id));
+  await check(
+    supabase
+      .from("expenses")
+      .upsert({ id: input.id, pump_id: pumpId, day_id: dayId, category_id: input.typeId, amount: input.amount, paid_from: input.paidFrom }, { onConflict: "id" }),
+  );
+}
+registerOutboxRunner("drawerExpense", (i) => sendDrawerExpense(i as DrawerExpenseSave & { pumpId: string; dayId: string }));
+
+export function useSaveDrawerExpense(pumpId: string, dayId: string | undefined) {
+  const box = useOutbox();
+  return useExpenseSave(pumpId, dayId, "drawerExpense", (input: DrawerExpenseSave) =>
+    saveOrQueue(box, { kind: "drawerExpense", key: `drawerExpense:${input.id}`, dayId: dayId as string, input: { ...input, pumpId, dayId } }, () =>
+      sendDrawerExpense({ ...input, pumpId, dayId: dayId as string }),
+    ),
+  );
 }
 
 export function useDeleteExpense(pumpId: string, dayId: string | undefined) {

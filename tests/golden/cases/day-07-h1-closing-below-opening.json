@@ -4,7 +4,6 @@
   "description": "HSD-B closing 31,265.50 below opening 31,455.50: red error, its sale shows nothing.",
   "input": {
     "businessDate": "2026-10-01",
-    "priceConfirmed": true,
     "prices": [
       {
         "product": "MS",

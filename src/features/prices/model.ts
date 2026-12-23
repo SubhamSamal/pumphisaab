@@ -24,13 +24,6 @@ export type PriceListRow = { id: string; product: Product; perLitre: string; sta
 /** Diesel first, like everywhere else in the app. */
 export const FUEL_ORDER: Product[] = ["HSD", "MS"];
 
-/** The waiting request per fuel for one day (at most one each; the database keeps it so). */
-export function waitingForDay(requests: PriceRequest[], dayId: string): Partial<Record<Product, PriceRequest>> {
-  const out: Partial<Record<Product, PriceRequest>> = {};
-  for (const r of requests) if (r.dayId === dayId && r.status === "WAITING") out[r.product] = r;
-  return out;
-}
-
 /** Every waiting request, oldest first (the owner answers them in order). */
 export function waitingRequests(requests: PriceRequest[]): PriceRequest[] {
   return requests.filter((r) => r.status === "WAITING").sort((a, b) => a.createdAt.localeCompare(b.createdAt));

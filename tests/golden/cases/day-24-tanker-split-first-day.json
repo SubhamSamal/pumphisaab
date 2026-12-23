@@ -4,7 +4,6 @@
   "description": "Day 1 of a tanker that finished unloading the next day: chambers 1-2 (7,000 L) unloaded today, chamber 3 (3,000 L) tomorrow. Today receives 7,000 − 40 short = 6,960 L, so 5,000 + 6,960 − 10,000 = 1,960 L sold as per tank = meters: Matched. Counting the whole tanker today would show −3,000 L.",
   "input": {
     "businessDate": "2026-10-01",
-    "priceConfirmed": true,
     "prices": [
       {
         "product": "MS",

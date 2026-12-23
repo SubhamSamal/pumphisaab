@@ -144,7 +144,6 @@ export type CustomerPayment = {
 
 export type DayInput = {
   businessDate: string; // YYYY-MM-DD
-  priceConfirmed: boolean;
   prices: Price[]; // full price history; the engine picks the right one for the day
   tanks: Tank[];
   tankDays: TankDay[];

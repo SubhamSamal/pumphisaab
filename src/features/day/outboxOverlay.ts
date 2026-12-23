@@ -4,7 +4,7 @@
  * Types only from ./queries (no runtime import, so no import loop).
  */
 import type { OutboxItem } from "@/lib/outbox";
-import type { NoteCountSave, NozzleReadingSave, SalesData, ShiftData, ShiftPaymentSave, TankReading, TankReadingSave } from "./queries";
+import type { DrawerExpenseSave, ExpenseRow, NozzleReadingSave, SalesData, SalesDoneSave, ShiftData, ShiftPaymentSave, TankReading, TankReadingSave } from "./queries";
 
 export function overlayReadings(readings: TankReading[], waiting: OutboxItem[]): TankReading[] {
   let out = [...readings];
@@ -15,7 +15,7 @@ export function overlayReadings(readings: TankReading[], waiting: OutboxItem[]):
       id: found?.id ?? `waiting-${w.id}`,
       tankId: i.tankId,
       type: i.type,
-      dipCm: i.dipCm,
+      dipCm: i.dipCm === undefined ? (found?.dipCm ?? null) : i.dipCm,
       bookStockLitres: i.type === "OPENING" ? i.bookStockLitres : null,
       version: found?.version ?? 0,
     };
@@ -32,6 +32,11 @@ export function overlayShiftData(data: ShiftData, waiting: OutboxItem[]): ShiftD
       shifts = shifts.map((s) => (s.id === i.shiftId ? { ...s, openingCash: i.value } : s));
       continue;
     }
+    if (w.kind === "salesDone") {
+      const i = w.input as SalesDoneSave;
+      shifts = shifts.map((s) => (s.id === i.shiftId ? { ...s, salesDoneAt: i.at } : s));
+      continue;
+    }
     const i = w.input as NozzleReadingSave;
     lines = lines.map((l) => {
       if (l.shiftId !== i.shiftId || l.nozzleId !== i.nozzleId) return l;
@@ -45,20 +50,31 @@ export function overlayShiftData(data: ShiftData, waiting: OutboxItem[]): ShiftD
   return { ...data, lines, shifts };
 }
 
+/** "Shift done" holds every payment of the shift; laid over as if each box was saved on its own. */
+const paymentsOf = (w: OutboxItem): OutboxItem[] => {
+  if (w.kind !== "salesDone") return [w];
+  const i = w.input as SalesDoneSave;
+  const one = (input: ShiftPaymentSave): OutboxItem => ({ ...w, id: `${w.id}-${input.typeId}`, kind: "shiftPayment", input });
+  return [...(i.cash === null ? [] : [one({ shiftId: i.shiftId, typeId: i.cashTypeId, coins: i.cash })]), ...i.others.map((o) => one({ shiftId: i.shiftId, typeId: o.typeId, amount: o.amount }))];
+};
+
+export function overlayExpenses(rows: ExpenseRow[], waiting: OutboxItem[]): ExpenseRow[] {
+  let out = rows;
+  for (const w of waiting) {
+    const { id, typeId, paidFrom, amount } = w.input as DrawerExpenseSave;
+    const found = out.some((r) => r.id === id);
+    if (amount === null) out = out.filter((r) => r.id !== id);
+    else if (found) out = out.map((r) => (r.id === id ? { ...r, amount } : r));
+    else out = [...out, { id, typeId, paidFrom, amount, description: null, customerId: null }];
+  }
+  return out;
+}
+
 export function overlaySales(data: SalesData, waiting: OutboxItem[]): SalesData {
   let { payments, counts } = data;
-  for (const w of waiting) {
-    if (w.kind === "noteCount") {
-      const i = w.input as NoteCountSave;
-      const found = counts.find((c) => c.shiftId === i.shiftId && c.noteId === i.noteId);
-      counts = found
-        ? counts.map((c) => (c === found ? { ...c, count: i.count } : c))
-        : [...counts, { id: `waiting-${w.id}`, shiftId: i.shiftId, noteId: i.noteId, count: i.count }];
-      if (!payments.some((p) => p.shiftId === i.shiftId && p.typeId === i.cashTypeId))
-        payments = [...payments, { id: `waiting-cash-${w.id}`, shiftId: i.shiftId, typeId: i.cashTypeId, amount: null, coins: null }];
-      continue;
-    }
+  for (const w of [...waiting].sort((a, b) => a.at - b.at).flatMap(paymentsOf)) {
     const i = w.input as ShiftPaymentSave;
+    if (i.coins !== undefined) counts = counts.filter((c) => c.shiftId !== i.shiftId); // one total replaces the notes
     const found = payments.find((p) => p.shiftId === i.shiftId && p.typeId === i.typeId);
     const patch = { ...(i.amount !== undefined ? { amount: i.amount } : {}), ...(i.coins !== undefined ? { coins: i.coins } : {}) };
     payments = found

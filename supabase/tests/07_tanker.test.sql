@@ -25,7 +25,7 @@ insert into public.pump_members (pump_id, user_id, username, full_name, role) va
 insert into public.pumps (id, name, rules) select y, 'Pump Y', '{}'::jsonb from ids;
 insert into public.pump_members (pump_id, user_id, username, full_name, role) values
   ((select y from ids), '33333333-3333-3333-3333-333333333333', 'manager.y', 'Manager Y', 'MANAGER');
-insert into public.business_days (id, pump_id, business_date, status) select old_day, x, today - 5, 'LOCKED' from ids;
+insert into public.business_days (id, pump_id, business_date, status) select old_day, x, today - 5, 'SUBMITTED' from ids;
 
 -- ── Manager of pump X ─────────────────────────────────────────────────────
 set local role authenticated;
@@ -69,8 +69,8 @@ select throws_ok($$ update public.receipt_lines set dip_after_cm = 250 where pro
   'P0001', null, 'H3: a dip outside the chart is refused');
 select throws_ok($$ insert into public.tanker_receipts (pump_id, day_id, vehicle_no) values ((select x from ids), (select day from d), 'od 02 cd') $$,
   '23514', null, 'Tanker number is saved in capitals without spaces (the app does that)');
-select throws_ok($$ insert into public.tanker_receipts (pump_id, day_id, vehicle_no) values ((select x from ids), (select old_day from ids), 'OD02CD9087') $$,
-  'P0001', 'This day is locked. Ask the owner to unlock it.', 'No tanker can be added to a locked day');
+select lives_ok($$ insert into public.tanker_receipts (pump_id, day_id, vehicle_no) values ((select x from ids), (select old_day from ids), 'OD02CD9087') $$,
+  'D127: a tanker can be added to a submitted day');
 
 -- Removing a tanker removes its lines too.
 select lives_ok($$ delete from public.tanker_receipts where id = (select receipt from ids) $$, 'A manager removes a tanker added by mistake');

@@ -4,7 +4,6 @@
   "description": "Meters sold 100 L of HSD in the shift, but credit slips add up to 110 L.",
   "input": {
     "businessDate": "2026-10-01",
-    "priceConfirmed": true,
     "prices": [
       {
         "product": "MS",

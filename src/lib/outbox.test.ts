@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { DraftStore } from "./drafts";
-import { enqueue, flushOutbox, isNoInternet, loadOutbox, OUTBOX_KEY, saveOutbox, type OutboxItem } from "./outbox";
+import { enqueue, flushOutbox, isNoInternet, loadOutbox, makeSender, OUTBOX_KEY, saveOutbox, type OutboxItem } from "./outbox";
 
 const item = (key: string, at = 0, input: unknown = key): OutboxItem => ({ id: `${key}-${at}`, kind: "shiftPayment", key, dayId: "d", input, at });
 const memory = () => {
@@ -62,4 +62,31 @@ it("tells a Save form with no internet that its typing is kept", async () => {
   const { formSaveError } = await import("./outbox");
   expect(formSaveError("No internet. Check the connection and try again.")).toMatch(/kept on this phone/);
   expect(formSaveError("Slip 4461 is already saved for SVT.")).toBe("Slip 4461 is already saved for SVT.");
+});
+
+describe("box saves go one after the other (D130)", () => {
+  it("an older number that fails late never lands after the newer one", async () => {
+    let q: OutboxItem[] = [];
+    const landed: string[] = [];
+    const save = makeSender({ waiting: () => q.length, add: (i) => (q = enqueue(q, { ...i, id: "x", at: 0 })), flush: () => {} });
+    let failFirst: (e: Error) => void = () => {};
+    const put = (input: string) => ({ kind: "shiftPayment", key: "cash", dayId: "d", input });
+    const first = save(put("100"), () => new Promise<void>((_, no) => (failFirst = no)));
+    const second = save(put("200"), async () => void landed.push("200"));
+    await Promise.resolve();
+    failFirst(new Error("Network request failed"));
+    await Promise.all([first, second]);
+    // 200 replaced 100 in the queue; nothing was sent around it.
+    expect(q.map((i) => i.input)).toEqual(["200"]);
+    expect(landed).toEqual([]);
+  });
+
+  it("a refused save fails on its own and doesn't stop the next one", async () => {
+    const landed: string[] = [];
+    const save = makeSender({ waiting: () => 0, add: () => {}, flush: () => {} });
+    const item = { kind: "k", key: "k", dayId: "d", input: 1 };
+    await expect(save(item, () => Promise.reject(new Error("Refused")))).rejects.toThrow("Refused");
+    await save(item, async () => void landed.push("next"));
+    expect(landed).toEqual(["next"]);
+  });
 });

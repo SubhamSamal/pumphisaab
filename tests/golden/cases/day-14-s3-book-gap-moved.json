@@ -4,7 +4,6 @@
   "description": "IOCL book stock minus opening dip. MS gap 2,534.22 L today vs 2,534.00 yesterday: moved 0.22 L, OK. HSD gap moved by 100 L, beyond 0.5% of 5,074.74 L (25.37 L): S3.",
   "input": {
     "businessDate": "2026-10-01",
-    "priceConfirmed": true,
     "prices": [
       {
         "product": "MS",

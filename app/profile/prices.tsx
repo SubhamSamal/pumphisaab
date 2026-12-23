@@ -35,8 +35,8 @@ const FUELS = [
 ] as const satisfies readonly { value: Product; label: string }[];
 
 /**
- * Profile › Fuel prices (D113, D119). Everyone sees the prices. The owner adds a price (used from
- * its start date) and answers "Price is different" from the managers. Old prices never change.
+ * Profile › Fuel prices (D113, D129). Everyone sees the prices; only the owner adds one, used by
+ * itself from its start date. Old prices never change.
  */
 export default function PricesScreen() {
   const me = useMembership();
@@ -50,7 +50,6 @@ export default function PricesScreen() {
   const [adding, setAdding] = useState(false);
 
   const waiting = waitingRequests(requests.data ?? []);
-  const answered = (requests.data ?? []).filter((r) => r.status !== "WAITING").slice(0, 5);
 
   return (
     <>
@@ -66,8 +65,8 @@ export default function PricesScreen() {
       >
         <Text variant="body" tone="secondary">
           {isOwner
-            ? "A new price is used from its start date; older days keep their price. Managers can send you a price with \"Price is different\" on Today."
-            : "If the price at the machine is different, tap \"Price is different\" on Today. The owner approves it."}
+            ? "A new price is used by itself from its start date. Days already sent keep their price. Managers can't change it."
+            : "The owner sets the prices. If the price at the machine is different, tell the owner."}
         </Text>
         {answer.error ? <Banner tone="danger" title={answer.error.message} /> : null}
 
@@ -137,21 +136,6 @@ export default function PricesScreen() {
             </View>
           ))
         )}
-
-        {answered.length > 0 ? (
-          <View>
-            <Text variant="label" tone="secondary">
-              Prices sent from Today
-            </Text>
-            {answered.map((r) => (
-              <ListItem
-                key={r.id}
-                title={`${r.product} ${fmtRupees(r.perLitre, "input")} · ${r.status === "APPROVED" ? "approved" : "old price kept"}`}
-                detail={`For ${fmtDate(r.startsOn)}${r.askedBy ? ` · typed by ${r.askedBy}` : ""}`}
-              />
-            ))}
-          </View>
-        ) : null}
       </ScreenBody>
       {isOwner && today.data && prices.data ? (
         <AddPriceSheet visible={adding} onClose={() => setAdding(false)} pumpId={me.pump.id} today={today.data} rows={prices.data} />

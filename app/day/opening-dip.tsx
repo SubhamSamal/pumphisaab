@@ -35,6 +35,7 @@ import { useSaveState } from "@/features/day/saveState";
 import { useMembership } from "@/features/session/SessionProvider";
 import { track } from "@/lib/analytics";
 import { Decimal } from "@/lib/decimal";
+import { loadError } from "@/lib/loadError";
 import { fmtDate, fmtDip, fmtLitres, MINUS } from "@/lib/format";
 import { readTypedNumber } from "@/lib/numberInput";
 
@@ -51,7 +52,7 @@ export default function OpeningDipScreen() {
   const tanks = useTankReadings(day.data?.id);
   const save = useSaveState();
 
-  const failed = setup.error ?? day.error ?? tanks.error;
+  const failed = loadError(setup, day, tanks);
   const ready = setup.data && day.data && tanks.data;
 
   return (
@@ -86,12 +87,10 @@ export default function OpeningDipScreen() {
           setup={setup.data}
           dayId={day.data.id}
           locked={day.data.isLocked}
-          priceConfirmed={day.data.priceConfirmed}
           businessDate={day.data.businessDate}
           readings={tanks.data.readings}
           yesterday={tanks.data.yesterday}
           onDone={() => router.back()}
-          refetch={() => tanks.refetch()}
         />
       )}
     </>
@@ -116,23 +115,19 @@ function OpeningDipForm({
   setup,
   dayId,
   locked,
-  priceConfirmed,
   businessDate,
   readings,
   yesterday,
   onDone,
-  refetch,
 }: {
   pumpId: string;
   setup: DaySetup;
   dayId: string;
   locked: boolean;
-  priceConfirmed: boolean;
   businessDate: string;
   readings: TankReading[];
   yesterday: TankYesterday[];
   onDone: () => void;
-  refetch: () => Promise<{ data?: { readings: TankReading[] } }>;
 }) {
   const saveReading = useSaveTankReading(pumpId, dayId);
   const [values, setValues] = useState<Values>(() => valuesFrom(setup, readings));
@@ -153,10 +148,10 @@ function OpeningDipForm({
     () =>
       evaluate(
         setup,
-        { id: dayId, businessDate, priceConfirmed, status: "DRAFT", isLocked: locked, ownerOpened: false, confirmed: {}, now: {}, noTanker: false, noExpenses: false, isMatched: null, submittedAt: null, version: 0 },
+        { id: dayId, businessDate, status: "DRAFT", isLocked: locked, ownerOpened: false, prices: {}, noTanker: false, noExpenses: false, isMatched: null, submittedAt: null, version: 0 },
         tankDays(setup, readings, yesterday, typed),
       ),
-    [setup, dayId, businessDate, priceConfirmed, locked, readings, yesterday, typed],
+    [setup, dayId, businessDate, locked, readings, yesterday, typed],
   );
 
   const allDone = activeTanks(setup).every((t) => typed[t.id]?.openingDipCm) && result.hardErrors.every((e) => e.code !== "H3");
@@ -176,16 +171,12 @@ function OpeningDipForm({
     if (sameNumber(newDip, saved?.dipCm ?? null) && sameNumber(newBook, saved?.bookStockLitres ?? null)) return;
     setSaveError(null);
     saveReading.mutate(
-      { tankId: tank.id, type: "OPENING", dipCm: newDip, bookStockLitres: newBook, version: saved?.version },
+      { tankId: tank.id, type: "OPENING", dipCm: newDip, bookStockLitres: newBook },
       {
         onSuccess: () => track("field_autosaved", { section: "openingDip" }),
         onError: (e) => {
           track("draft_save_failed", { section: "openingDip" });
           setSaveError(e.message);
-          // Someone else saved first: show their numbers instead of overwriting them.
-          if ((e.cause as { code?: string } | undefined)?.code === "40001") {
-            refetch().then((r) => r.data && setValues((cur) => ({ ...cur, [tank.id]: valuesFrom(setup, r.data!.readings)[tank.id] })));
-          }
         },
       },
     );

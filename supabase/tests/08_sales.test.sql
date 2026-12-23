@@ -33,7 +33,7 @@ insert into public.pump_members (pump_id, user_id, username, full_name, role) va
 insert into public.pumps (id, name, rules) select y, 'Pump Y', '{}'::jsonb from ids;
 insert into public.pump_members (pump_id, user_id, username, full_name, role) values
   ((select y from ids), '33333333-3333-3333-3333-333333333333', 'manager.y', 'Manager Y', 'MANAGER');
-insert into public.business_days (id, pump_id, business_date, status) select old_day, x, today - 6, 'LOCKED' from ids;
+insert into public.business_days (id, pump_id, business_date, status) select old_day, x, today - 6, 'SUBMITTED' from ids;
 
 -- ── Manager of pump X ─────────────────────────────────────────────────────
 set local role authenticated;
@@ -49,10 +49,16 @@ insert into public.credit_customers (id, pump_id, name) select maa, x, 'Maa Bhaw
 select throws_ok($$ insert into public.credit_customers (pump_id, name) values ((select y from ids), 'Sneaky') $$,
   '42501', null, 'but not to another pump');
 
+reset role;
+create temp table saved_prices on commit drop as select * from public.fuel_prices where pump_id = (select x from ids);
+delete from public.fuel_prices where pump_id = (select x from ids);
+set local role authenticated;
 select throws_ok($$ insert into public.credit_sales (pump_id, day_id, shift_id, customer_id, vehicle_no, slip_no, product, entry_by, rupees, litres, rate)
   values ((select x from ids), (select day from d), (select a from s), (select svt from ids), 'OD29N6315', '4461', 'HSD', 'RUPEES', 1000, 1, 1) $$,
-  'P0001', 'Confirm today''s price on Today before adding a credit slip.', 'H6: no credit slip before the price is confirmed');
-select public.confirm_prices((select day from d));
+  'P0001', 'No diesel price is set for this day. Ask the owner to add it in Profile › Fuel prices.', 'H6: no credit slip when the fuel has no price');
+reset role;
+insert into public.fuel_prices select * from saved_prices;
+set local role authenticated;
 
 -- Shift A: HSD 100 L and MS 10 L sold as per meters.
 insert into public.nozzle_readings (pump_id, day_id, shift_id, nozzle_id, opening, opening_typed, closing) values
@@ -63,7 +69,7 @@ select lives_ok($$ insert into public.credit_sales (pump_id, day_id, shift_id, c
   values ((select x from ids), (select day from d), (select a from s), (select svt from ids), 'od29 n-6315', '4461', 'HSD', 'RUPEES', 1000, 1, 1) $$,
   'A credit slip typed in rupees');
 select is((select litres::text || ' L at ' || rate::text || ' · ' || vehicle_no from public.credit_sales where slip_no = '4461'),
-  '9.83 L at 101.74 · OD29N6315', 'D27: ₹1,000 ÷ ₹101.74 = 9.8289… → 9.83 L (rounded up); rate is the confirmed price, vehicle in capitals');
+  '9.83 L at 101.74 · OD29N6315', 'D27: ₹1,000 ÷ ₹101.74 = 9.8289… → 9.83 L (rounded up); rate is the day''s price, vehicle in capitals');
 select lives_ok($$ insert into public.credit_sales (pump_id, day_id, shift_id, customer_id, vehicle_no, slip_no, product, entry_by, litres, rupees, rate)
   values ((select x from ids), (select day from d), (select a from s), (select maa from ids), 'OD05AR8799', '782', 'MS', 'LITRES', 2.5, 1, 1) $$,
   'A credit slip typed in litres');
@@ -119,7 +125,7 @@ select throws_ok($$ update public.shift_payments set coins = -1 where shift_id =
   '23514', null, 'H5: negative coins are refused');
 select throws_ok($$ insert into public.shift_payments (pump_id, day_id, shift_id, payment_type_id, amount)
   values ((select x from ids), (select old_day from ids), (select a from s), (select paytm from ids), 10) $$,
-  null, null, 'Nothing can be added to a locked day (or to a shift of another day)');
+  null, null, 'Nothing can be added to a shift of another day');
 
 -- ── Manager of pump Y ─────────────────────────────────────────────────────
 set local request.jwt.claims = '{"sub": "33333333-3333-3333-3333-333333333333", "role": "authenticated"}';

@@ -1,7 +1,7 @@
--- Slice 4a: business days, price confirm, opening and closing dips, day locking (D49).
+-- Slice 4a: business days, price confirm, opening and closing dips; days never lock (D127).
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(32);
+select plan(29);
 
 -- ── Setup (as the database owner) ─────────────────────────────────────────
 insert into auth.users (id, email) values
@@ -17,8 +17,8 @@ select
   (select id from public.tanks where pump_id = p.id and product = 'HSD') as hsd,
   (select id from public.tanks where pump_id = p.id and product = 'MS') as ms,
   gen_random_uuid() as y_day,
-  gen_random_uuid() as old_day,     -- submitted 3 days ago: locked by age
-  gen_random_uuid() as recent_day,  -- submitted 2 days ago: still open
+  gen_random_uuid() as old_day,     -- submitted 3 days ago
+  gen_random_uuid() as recent_day,  -- submitted 2 days ago
   gen_random_uuid() as day5,
   gen_random_uuid() as day4
 from public.pumps p where p.name = 'Shree Lokanath Filling Station';
@@ -39,16 +39,16 @@ update public.business_days set status = 'SUBMITTED' where id in (select old_day
 insert into public.business_days (id, pump_id, business_date) select day5, x, today - 5 from ids;
 insert into public.business_days (id, pump_id, business_date) select day4, x, today - 4 from ids;
 insert into public.tank_readings (pump_id, day_id, tank_id, reading_type, dip_cm) select x, day5, hsd, 'CLOSING', 128.5 from ids;
-insert into public.tank_readings (pump_id, day_id, tank_id, reading_type, dip_cm) select x, day4, hsd, 'OPENING', 129.1 from ids;
+insert into public.tank_readings (pump_id, day_id, tank_id, reading_type, dip_cm) select x, day4, hsd, 'OPENING', 129.1 from ids
+  on conflict (day_id, tank_id, reading_type) do update set dip_cm = excluded.dip_cm; -- copied already (migration 20)
 insert into public.tank_readings (pump_id, day_id, tank_id, reading_type, dip_cm) select x, day5, ms, 'CLOSING', 128.5 from ids;
-insert into public.tank_readings (pump_id, day_id, tank_id, reading_type, dip_cm) select x, day4, ms, 'OPENING', 129.0 from ids;
+insert into public.tank_readings (pump_id, day_id, tank_id, reading_type, dip_cm) select x, day4, ms, 'OPENING', 129.0 from ids
+  on conflict (day_id, tank_id, reading_type) do update set dip_cm = excluded.dip_cm; -- copied already (migration 20)
 
 select is((select first_business_date from public.pumps where id = (select x from ids)), (select today from ids),
   'The pilot pump''s first day in the app is the day the migration was pasted');
-select ok((select is_locked from public.v_business_days where id = (select old_day from ids)),
-  'A day submitted 3 business days ago is locked by age (D49)');
-select ok(not (select is_locked from public.v_business_days where id = (select recent_day from ids)),
-  'A day submitted 2 business days ago is still open');
+select ok(not (select bool_or(is_locked) from public.v_business_days where pump_id = (select x from ids)),
+  'D127: no day locks, however old');
 select is((select opening_dip_change_cm from public.v_tank_day where day_id = (select day4 from ids) and product = 'HSD'), 0.6,
   'v_tank_day: opening dip moved 0.6 cm from last night''s closing dip');
 select is((select array_agg(product::text order by product) from public.v_tank_day where day_id = (select day4 from ids) and s7_flag),
@@ -65,9 +65,7 @@ select is(public.open_day((select x from ids)), (select today_id from opened), '
 select throws_ok($$ select public.open_day((select x from ids), (select today + 1 from ids)) $$,
   'P0001', 'That day hasn''t started yet.', 'Nobody can open a day in the future');
 select lives_ok($$ select public.open_day((select x from ids), (select today - 1 from ids)) $$, 'A manager can start yesterday');
-select lives_ok($$ select public.open_day((select x from ids), (select today - 10 from ids)) $$, 'D101: a manager can start a day up to 10 days back');
-select throws_ok($$ select public.open_day((select x from ids), (select today - 11 from ids)) $$,
-  '42501', 'Only the owner can start a day older than 10 days.', 'but not older than 10 days');
+select lives_ok($$ select public.open_day((select x from ids), (select today - 40 from ids)) $$, 'D127: a manager can start any past day');
 select is(public.open_day((select x from ids), (select today - 3 from ids)), (select old_day from ids),
   'A manager can open an older day that already exists');
 select throws_ok($$ insert into public.business_days (pump_id, business_date) values ((select x from ids), '2020-01-01') $$,
@@ -77,10 +75,10 @@ select throws_ok($$ update public.business_days set status = 'LOCKED' where id =
 select throws_ok($$ update public.business_days set hsd_price = 1.00 where id = (select today_id from opened) $$,
   '42501', null, 'A manager can''t write a price onto the day');
 
-select lives_ok($$ select public.confirm_prices((select today_id from opened)) $$, 'A manager confirms today''s prices');
+select lives_ok($$ select public.confirm_prices((select today_id from opened)) $$, 'An older app''s Confirm still works and changes nothing');
 select is((select array[ms_price, hsd_price] from public.v_business_days where id = (select today_id from opened)),
-  array[110.07, 101.74]::numeric[], 'Confirm stores the owner''s prices for the day, read by the database');
-select ok((select price_confirmed from public.v_business_days where id = (select today_id from opened)), 'The day shows prices as confirmed');
+  array[110.07, 101.74]::numeric[], 'D129: the day uses the owner''s prices, with no confirm');
+select ok((select price_confirmed from public.v_business_days where id = (select today_id from opened)), 'The day has a price for every fuel');
 
 select lives_ok($$ insert into public.tank_readings (pump_id, day_id, tank_id, reading_type, dip_cm, book_stock_l, dip_l)
   values ((select x from ids), (select today_id from opened), (select hsd from ids), 'OPENING', 123.4, 13250, 1) $$,
@@ -97,26 +95,22 @@ select is((select count(*) from public.business_days where pump_id = (select y f
 select throws_ok($$ insert into public.tank_readings (pump_id, day_id, tank_id, reading_type, dip_cm)
   values ((select y from ids), (select y_day from ids), (select hsd from ids), 'OPENING', 10) $$,
   'P0001', 'That day belongs to another pump.', 'Manager X can''t write a reading into pump Y (pump Y''s day is invisible to them)');
-select throws_ok($$ update public.tank_readings set dip_cm = 101.0 where day_id = (select old_day from ids) $$,
-  'P0001', 'This day is locked. Ask the owner to unlock it.', 'Nobody can change a reading on a locked day');
+select lives_ok($$ update public.tank_readings set dip_cm = 101.0 where day_id = (select old_day from ids) $$,
+  'D127: a manager can fix an old submitted day');
 select lives_ok($$ update public.tank_readings set dip_cm = 101.0 where day_id = (select recent_day from ids) $$,
-  'A submitted day that isn''t locked can still be fixed');
-select throws_ok($$ select public.lock_day((select recent_day from ids)) $$, '42501', null, 'A manager can''t lock a day');
+  'and a recent one');
 
 -- ── Owner of pump X ───────────────────────────────────────────────────────
 set local request.jwt.claims = '{"sub": "11111111-1111-1111-1111-111111111111", "role": "authenticated"}';
-select public.unlock_day((select old_day from ids));
-select public.lock_day((select recent_day from ids));
-select throws_ok($$ select public.lock_day((select today_id from opened)) $$, 'P0001', 'This day isn''t submitted yet.',
-  'A day that isn''t submitted can''t be locked');
+select throws_ok($$ select public.lock_day((select recent_day from ids)) $$, 'P0001', null, 'Even the owner can''t lock a day any more');
 select lives_ok($$ select public.open_day((select x from ids), (select today - 30 from ids)) $$, 'The owner can start an old day (e.g. a notebook day)');
 
--- Back to the manager: the unlocked day is open, the locked one isn't.
+-- Back to the manager.
 set local request.jwt.claims = '{"sub": "22222222-2222-2222-2222-222222222222", "role": "authenticated"}';
 select lives_ok($$ update public.tank_readings set dip_cm = 102.0 where day_id = (select old_day from ids) $$,
-  'After the owner unlocks an old day, the manager can fix it (it stays open until locked)');
-select throws_ok($$ update public.tank_readings set dip_cm = 102.0 where day_id = (select recent_day from ids) $$,
-  'P0001', 'This day is locked. Ask the owner to unlock it.', 'After the owner locks a day, nobody can change it');
+  'The manager can fix the old day again');
+select lives_ok($$ update public.tank_readings set dip_cm = 102.0 where day_id = (select recent_day from ids) $$,
+  'and the recent one');
 
 reset role;
 select is((select day_status_at_change from public.audit_log where table_name = 'tank_readings' and action = 'UPDATE'

@@ -1,0 +1,14 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "inter",
+        "createdAt": "2026-12-23T05:01:17.895Z",
+        "reason": "Project design token: docs/design-tokens.json sets Inter as the app's font (found in repo, not asked)"
+      }
+    ]
+  }
+}

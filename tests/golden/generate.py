@@ -38,8 +38,8 @@ def shift(code, nozzles, cash_total=None, notes=None, opening_cash="0", payments
     if cash_total is not None: s["cash"] = {"total": cash_total}
     if notes is not None: s["cash"] = notes
     return s
-def day(tanks, tank_days, shifts, prices=None, tankers=(), expenses=(), payments=(), confirmed=True, date="2026-10-01", **kw):
-    d = {"businessDate": date, "priceConfirmed": confirmed,
+def day(tanks, tank_days, shifts, prices=None, tankers=(), expenses=(), payments=(), date="2026-10-01", **kw):
+    d = {"businessDate": date,
          "prices": prices or [{"product": "MS", "perLitre": "101.00", "startsOn": "2026-09-01"},
                               {"product": "HSD", "perLitre": "90.00", "startsOn": "2026-09-01"}],
          "tanks": tanks, "tankDays": tank_days, "tankers": list(tankers), "shifts": shifts,
@@ -243,12 +243,13 @@ write("day-09-h3-dip-outside-chart", {
                  [shift("A", [nozzle("HSD", "A", "1000.00", "1100.00")], cash_total="9000")]),
     "expected": {"products": {}, "hardErrors": ["H3"], "isMatched": False}})
 
-write("day-10-h5-h6-negative-and-unconfirmed", {
+write("day-10-h5-h6-negative-and-no-price", {
     "kind": "day", "source": "H5, H6",
-    "description": "Price not confirmed (no money worked out) and a negative expense.",
+    "description": "No petrol price set (no money worked out) and a negative expense.",
     "input": day([tank("MS")], [{"tankId": "MS-1", "openingDipCm": "100.00", "closingDipCm": "99.00"}],
                  [shift("A", [nozzle("MS", "A", "1000.00", "1100.00")], cash_total="10100")],
-                 expenses=[{"id": "E1", "type": "Tiffin", "rupees": "-160", "paidFrom": "SHIFT_A"}], confirmed=False),
+                 expenses=[{"id": "E1", "type": "Tiffin", "rupees": "-160", "paidFrom": "SHIFT_A"}],
+                 prices=[{"product": "HSD", "perLitre": "90.00", "startsOn": "2026-09-01"}]),
     "expected": {"shifts": {}, "hardErrors": ["H5", "H6"], "isMatched": False}})
 
 slip = lambda no, cust, rupees: {"slipNo": no, "customer": cust, "vehicleNo": "OD35H9941", "product": "HSD", "entry": {"by": "rupees", "rupees": rupees}}

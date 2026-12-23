@@ -4,7 +4,6 @@
   "description": "Closing dip typed as 1714 instead of 171.4: outside the 0-210 cm chart. Tank vs meters can't be worked out.",
   "input": {
     "businessDate": "2026-10-01",
-    "priceConfirmed": true,
     "prices": [
       {
         "product": "MS",

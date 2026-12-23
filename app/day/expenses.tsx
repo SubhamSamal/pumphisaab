@@ -19,6 +19,7 @@ import { expenseTotals, paidFromLabel } from "@/features/day/model";
 import { useDay, useDaySetup, useExpenses, useSetDayAnswer, type ExpenseRow } from "@/features/day/queries";
 import { useMembership } from "@/features/session/SessionProvider";
 import { Decimal } from "@/lib/decimal";
+import { loadError } from "@/lib/loadError";
 import { fmtDate, fmtRupees } from "@/lib/format";
 
 /** Expenses (canvas F7, PRD F8): every rupee paid out and where it came from, totals, "No expenses today". */
@@ -32,7 +33,7 @@ export default function ExpensesScreen() {
   const expenses = useExpenses(day.data?.id);
   const answer = useSetDayAnswer(me.pump.id, day.data?.id);
 
-  const failed = setup.error ?? day.error ?? expenses.error;
+  const failed = loadError(setup, day, expenses);
   const ready = setup.data && day.data && expenses.data;
   const locked = Boolean(day.data?.isLocked);
   const rows = expenses.data ?? [];

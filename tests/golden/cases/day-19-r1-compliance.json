@@ -4,7 +4,6 @@
   "description": "Both fuels: 1,000 L left the tank, meters 957 L: −4.30%. HSD limit 4% + 0.20% = 4.20%: R1. MS limit 4% + 0.75% = 4.75%: no R1. Both raise S1.",
   "input": {
     "businessDate": "2026-10-01",
-    "priceConfirmed": true,
     "prices": [
       {
         "product": "MS",

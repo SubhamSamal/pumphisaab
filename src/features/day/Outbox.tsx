@@ -2,7 +2,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useQueryClient } from "@tanstack/react-query";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { AppState } from "react-native";
-import { enqueue, flushOutbox, isNoInternet, loadOutbox, saveOutbox, type Dropped, type OutboxItem } from "@/lib/outbox";
+import { enqueue, flushOutbox, loadOutbox, makeSender, saveOutbox, type Dropped, type OutboxItem, type QueuedSave } from "@/lib/outbox";
 import { newId } from "@/lib/uuid";
 
 /**
@@ -22,9 +22,8 @@ export function registerOutboxRunner(kind: string, run: Runner) {
 type OutboxContext = {
   items: OutboxItem[];
   dropped: Dropped[];
-  add: (item: Omit<OutboxItem, "id" | "at">) => void;
+  save: (item: QueuedSave, sendNow: () => Promise<void>) => Promise<void>;
   dismissDropped: () => void;
-  flush: () => void;
 };
 const Ctx = createContext<OutboxContext | null>(null);
 
@@ -93,15 +92,27 @@ export function OutboxProvider({ children }: { children: ReactNode }) {
     };
   }, [items.length, flush]);
 
+  const sender = useRef<ReturnType<typeof makeSender> | null>(null);
+  const save = useCallback(
+    (item: QueuedSave, sendNow: () => Promise<void>) => {
+      sender.current ??= makeSender({
+        waiting: () => current.current.length,
+        add: (i) => update(enqueue(current.current, { ...i, id: newId(), at: Date.now() })),
+        flush: () => void flushRef.current(),
+      });
+      return sender.current(item, sendNow);
+    },
+    [update],
+  );
+
   const value = useMemo<OutboxContext>(
     () => ({
       items,
       dropped,
-      add: (item) => update(enqueue(current.current, { ...item, id: newId(), at: Date.now() })),
+      save,
       dismissDropped: () => setDropped([]),
-      flush: () => void flush(),
     }),
-    [items, dropped, update, flush],
+    [items, dropped, save],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
@@ -115,28 +126,10 @@ export function useWaiting(kind: string, dayId: string | undefined): OutboxItem[
 }
 
 /**
- * Runs a box save now; with no internet it goes to the outbox instead of failing (resolves as
- * "kept on the phone"). The database refusing a save still fails as before. `queued.input` is what
- * the outbox will send later with its registered runner.
+ * Runs a box save after the ones before it; with no internet it goes to the outbox instead of
+ * failing (resolves as "kept on the phone"). The database refusing a save still fails.
+ * `queued.input` is what the outbox will send later with its registered runner.
  */
-export async function saveOrQueue(
-  box: OutboxContext | null,
-  queued: { kind: string; key: string; dayId: string; input: unknown },
-  sendNow: () => Promise<void>,
-): Promise<void> {
-  // Saves already waiting go first: queue behind them so an older value can't land last.
-  if (box && box.items.length > 0) {
-    box.add(queued);
-    box.flush();
-    return;
-  }
-  try {
-    await sendNow();
-  } catch (e) {
-    if (box && isNoInternet(e)) {
-      box.add(queued);
-      return;
-    }
-    throw e;
-  }
+export function saveOrQueue(box: OutboxContext | null, queued: QueuedSave, sendNow: () => Promise<void>): Promise<void> {
+  return box ? box.save(queued, sendNow) : sendNow();
 }

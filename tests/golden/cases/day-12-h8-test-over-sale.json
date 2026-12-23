@@ -4,7 +4,6 @@
   "description": "HSD-A sold 5 L this shift but 10 L were entered as tested.",
   "input": {
     "businessDate": "2026-10-01",
-    "priceConfirmed": true,
     "prices": [
       {
         "product": "MS",

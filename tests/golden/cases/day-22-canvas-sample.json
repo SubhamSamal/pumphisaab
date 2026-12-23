@@ -4,7 +4,6 @@
   "description": "HSD: 14,820 + 11,980 − 18,681 = 8,119 L vs meters 8,077: −42 L (−0.52%), S1. MS 8,235 + 3,980 − 9,303 = 2,912 = meters: Matched. Shift A matched, B short ₹1,250, C excess ₹300 (both S2). MS tanker 20 L short of 4,000 (0.5%): S6.",
   "input": {
     "businessDate": "2026-10-01",
-    "priceConfirmed": true,
     "prices": [
       {
         "product": "MS",

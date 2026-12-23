@@ -17,6 +17,7 @@ import { useSelectedDay } from "@/features/day/SelectedDay";
 import { useMembership } from "@/features/session/SessionProvider";
 import { MainHeader } from "@/features/shell/MainHeader";
 import { Decimal } from "@/lib/decimal";
+import { loadError } from "@/lib/loadError";
 import { fmtDate, fmtLitres } from "@/lib/format";
 
 /** "HSD 13,972 L · MS 3,980 L": litres received (ordered − short, exact decimals). */
@@ -32,7 +33,7 @@ export default function TankerScreen() {
   const tankers = useTankers(day.data?.id);
   const recent = useRecentTankers(me.pump.id);
 
-  const failed = setup.error ?? day.error ?? tankers.error ?? recent.error;
+  const failed = loadError(setup, day, tankers, recent);
   const loading = setup.isPending || day.isPending || tankers.isPending || recent.isPending;
   const locked = Boolean(day.data?.isLocked);
   const list = tankers.data ?? [];

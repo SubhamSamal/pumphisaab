@@ -33,7 +33,8 @@ export function SegmentedControl<T extends string>({
   onChange,
 }: {
   options: readonly { value: T; label: string }[];
-  value: T;
+  /** null = not answered yet. */
+  value: T | null;
   onChange: (v: T) => void;
 }) {
   return (

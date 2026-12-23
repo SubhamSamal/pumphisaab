@@ -4,7 +4,6 @@
   "description": "Dues paid by XtraPower are inside the shift's XtraPower total and are taken off; dues paid by bank transfer have no shift and are not taken off. Difference 0.",
   "input": {
     "businessDate": "2026-10-01",
-    "priceConfirmed": true,
     "prices": [
       {
         "product": "MS",

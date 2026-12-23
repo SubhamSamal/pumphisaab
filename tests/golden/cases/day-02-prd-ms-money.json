@@ -4,7 +4,6 @@
   "description": "MS 1,490 L × ₹101.00 = Should have ₹1,50,490.00. Cash by notes 150×500 + 50×200 + 40×100 + coins ₹1,000 = ₹90,000; + Paytm ₹50,000 + Card ₹5,490 + credit ₹5,000 = Received ₹1,50,490. Difference 0.",
   "input": {
     "businessDate": "2026-10-01",
-    "priceConfirmed": true,
     "prices": [
       {
         "product": "MS",

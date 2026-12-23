@@ -25,9 +25,9 @@ PumpHisaab ("Sara hisaab ek jagah"): a mobile-first app for Indian petrol pumps.
 
 ## Folder map
 ```
-app/                    Expo Router screens: sign-in, (tabs)/index (Today), sales, tanker, dashboard, profile; day/* entry screens
+app/                    Expo Router screens: sign-in, (tabs)/index (Today), slips, tanker, dashboard, profile; day/* entry screens (shift, credit-slip, finish …)
 src/components/ui/      Design system components only (no business logic)
-src/features/<name>/    Feature hooks, queries, pure models (day, prices, dashboard, session, setup, shell)
+src/features/<name>/    Feature hooks, queries, pure models and screen parts (day, today, shift, slips, finish, prices, alerts, dashboard, session, setup, shell)
 src/calc/               Pure calculation engine (no React, no Supabase imports)
 src/lib/                supabase client, formatting (₹, L, cm), dates/business day, analytics
 supabase/migrations/    SQL migrations (only way to change the database)
@@ -48,7 +48,7 @@ tools/                  Developer-only helpers, not part of the app (tools/db-lo
 7. **No reason prompts anywhere.** Soft checks save and create a row in `flags`. Unlock request and unlock have no reason field.
 8. **Sign rule:** Difference is shown so that negative = loss (red, true minus sign), positive = excess (amber), zero = Matched (green). Stock Difference = sold as per meters minus sold as per tank. Money Difference = received minus should have.
 9. **Business day, not calendar day.** Use `src/lib/businessDay.ts` for every date decision. Shift C after midnight belongs to the day it started. Time zone is Asia/Kolkata.
-10. **Prices:** the owner adds prices (with start date); a manager can enter a new price only as a request that is used after the owner approves (D119). Price for a day = latest price with effective_from <= business date. Managers confirm the day's price.
+10. **Prices:** only the owner adds a price (with start date); managers see it and confirm nothing (D129). Price for a day = latest price with effective_from <= business date; Submit writes it on the day, and a submitted day keeps it.
 11. **Secrets** live in `.env` files, never in code or commits. Only the anon key goes in the app; the service role key is used only inside Edge Functions.
 12. **UI uses only `src/components/ui/`** components and theme tokens. No hard-coded colours, font sizes or spacing. If a new component is needed, add it to the gallery screen and tell the owner.
 13. **Words in the UI:** Should have, Received, Sold as per tank, Sold as per meters, Difference, Flag. Never "debit/credit/variance/reconciliation" in the UI.
@@ -57,6 +57,7 @@ tools/                  Developer-only helpers, not part of the app (tools/db-lo
 ## Definition of done (every task)
 - `npm run typecheck`, `npm run lint`, `npm test` pass; if SQL changed, the database tests pass (locally `tools/db-local-check`, then the CI Database job).
 - New logic has tests; formula changes update `tests/golden/`.
+- **Anything on screen goes through the `pumphisaab-design` skill** (`.claude/skills/pumphisaab-design/`, D128): load it before designing or changing UI, and pass its gate before saying it's done.
 - Screens checked in light and dark mode at 390 px width and on web: new components in `/gallery`; signed-in screens (live data) on the owner's phone.
 - **Keyboard never covers what's being typed** (owner's rule, 27 Sep): every screen with a typing box sits in `ScreenBody` or `KeyboardSafeScroll`, and sheets use `BottomSheet` (never a raw ScrollView/KeyboardAvoidingView). The box being typed in, any message under it, and the button needed next must stay visible above the keyboard on Android and iPhone. `tests/keyboard-safety.test.ts` enforces the first part; check the second on the phone for every new form.
 - **Text is never cut off on any side** (owner's rule, 28 Sep): typed numbers, labels and values show whole on Android and iPhone, at every length (a single "0" too). Every `TextInput` uses `typingText` from `src/components/ui/Field.tsx`; `tests/text-clipping.test.ts` enforces it. Check new screens on the phone with short and long values.

@@ -4,7 +4,6 @@
   "description": "Sold as per tank 8,000 L, meters 7,958 L: Difference −42 L (−0.53%), beyond 0.5%, raises S1. Screen shows −42 L (−0.53%) in red.",
   "input": {
     "businessDate": "2026-10-01",
-    "priceConfirmed": true,
     "prices": [
       {
         "product": "MS",

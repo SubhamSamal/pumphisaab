@@ -1,5 +1,5 @@
 -- Slice 4e: expenses (PRD F8, canvas F7, D28, D72, D73): table rules, drawer expenses in the
--- shift's money, day totals, S9, locked day, security.
+-- shift's money, day totals, S9, submitted day, security.
 begin;
 create extension if not exists pgtap with schema extensions;
 select plan(16);
@@ -28,7 +28,7 @@ insert into public.pump_members (pump_id, user_id, username, full_name, role) va
 insert into public.pumps (id, name, rules) select y, 'Pump Y', '{}'::jsonb from ids;
 insert into public.pump_members (pump_id, user_id, username, full_name, role) values
   ((select y from ids), '33333333-3333-3333-3333-333333333333', 'manager.y', 'Manager Y', 'MANAGER');
-insert into public.business_days (id, pump_id, business_date, status) select old_day, x, today - 6, 'LOCKED' from ids;
+insert into public.business_days (id, pump_id, business_date, status) select old_day, x, today - 6, 'SUBMITTED' from ids;
 update public.expense_categories set daily_cap = 300 where id = (select bakshis from ids);   -- only in this test (D72)
 
 set local role authenticated;
@@ -36,7 +36,6 @@ set local request.jwt.claims = '{"sub": "22222222-2222-2222-2222-222222222222", 
 create temp table d on commit drop as select public.open_day((select x from ids)) as day;
 create temp table s on commit drop as select
   (select id from public.shifts where day_id = (select day from d) and shift_code = 'A') as a;
-select public.confirm_prices((select day from d));
 
 -- Shift A: 100 L HSD at ₹101.74 = ₹10,174 should have. Cash counted ₹9,724, ₹450 tiffin paid from the drawer.
 insert into public.nozzle_readings (pump_id, day_id, shift_id, nozzle_id, opening, opening_typed, closing)
@@ -71,8 +70,8 @@ select is((select s9_flag from public.v_expense_caps where day_id = (select day 
 
 select lives_ok($$ insert into public.expense_categories (pump_id, name, default_type) select x, 'Generator diesel', 'VARIABLE' from ids $$,
   'D82: a manager adds a new expense type');
-select throws_ok($$ insert into public.expenses (pump_id, day_id, category_id, amount, paid_from)
-  select x, old_day, tiffin, 100, 'SHIFT_A' from ids $$, 'P0001', null, 'A locked day can''t get an expense');
+select lives_ok($$ insert into public.expenses (pump_id, day_id, category_id, amount, paid_from)
+  select x, old_day, tiffin, 100, 'SHIFT_A' from ids $$, 'D127: a submitted day can get an expense');
 
 set local request.jwt.claims = '{"sub": "33333333-3333-3333-3333-333333333333", "role": "authenticated"}';
 select is((select count(*) from public.expenses), 0::bigint, 'Pump Y sees none of pump X''s expenses');

@@ -1,4 +1,4 @@
-import { Redirect, useRouter } from "expo-router";
+import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
 import { useState, type ReactNode } from "react";
 import { View } from "react-native";
 import {
@@ -25,29 +25,26 @@ import {
   EmptyState,
   ErrorState,
   FlagNote,
+  Fold,
   Icon,
   InfoChip,
   KeyValueRow,
   ListItem,
   LogoMark,
-  NoteCountRow,
-  NozzleColumnHeader,
-  NozzleGroupHeader,
-  NozzleRow,
   NumericInput,
   PartHeader,
   PriceChip,
-  PriceStrip,
   ProductTag,
-  ProgressBar,
+  RowInput,
   SaveIndicator,
   ScreenBody,
   ScreenHeader,
-  SectionCard,
   SegmentedControl,
   SideRail,
   Skeleton,
   StatusPill,
+  StepList,
+  StepTabs,
   StickyActionBar,
   SuggestList,
   SummaryGroup,
@@ -63,8 +60,10 @@ import {
   type IconName,
   type NavItem,
 } from "@/components/ui";
+import { AlertCard } from "@/features/alerts/AlertCard";
 import { NozzleChecks } from "@/features/dashboard/NozzleChecks";
 import { TrendDayRow } from "@/features/dashboard/TrendDayRow";
+import { SAMPLE_SCREENS, SampleScreen } from "@/features/gallery/SampleScreen";
 import { fmtRupees } from "@/lib/format";
 import { useTheme } from "@/theme/ThemeProvider";
 
@@ -73,8 +72,9 @@ import { useTheme } from "@/theme/ThemeProvider";
  * using the canvas sample data (Shree Lokanath, 01 Oct 2026). Compare against docs/design/.
  */
 export default function Gallery() {
+  const { screen } = useLocalSearchParams<{ screen?: string }>();
   if (!__DEV__) return <Redirect href="/" />;
-  return <GalleryContent />;
+  return screen ? <SampleScreen name={screen} /> : <GalleryContent />;
 }
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
@@ -124,8 +124,8 @@ function GalleryContent() {
 
   const nav = (keys: [string, string, IconName][]): NavItem[] =>
     keys.map(([key, label, icon]) => ({ key, label, icon, active: navActive === key, onPress: () => setNavActive(key) }));
-  const managerNav = nav([["index", "Today", "today"], ["sales", "Sales", "rupee"], ["tanker", "Tanker", "truck"], ["profile", "Profile", "user"]]);
-  const ownerNav = nav([["index", "Today", "today"], ["sales", "Sales", "rupee"], ["tanker", "Tanker", "truck"], ["dashboard", "Dashboard", "dashboard"], ["profile", "Profile", "user"]]);
+  const managerNav = nav([["index", "Today", "today"], ["slips", "Slips", "slip"], ["tanker", "Tanker", "truck"], ["profile", "Profile", "user"]]);
+  const ownerNav = nav([["index", "Today", "today"], ["slips", "Slips", "slip"], ["tanker", "Tanker", "truck"], ["dashboard", "Dashboard", "dashboard"], ["profile", "Profile", "user"]]);
 
   return (
     <>
@@ -139,6 +139,14 @@ function GalleryContent() {
           value={preference}
           onChange={setPreference}
         />
+
+        <Section title="Whole screens with sample data">
+          <View className="flex-row flex-wrap gap-8">
+            {SAMPLE_SCREENS.map((n) => (
+              <Button key={n} label={n} size="M" variant="secondary" onPress={() => router.push({ pathname: "/gallery", params: { screen: n } })} />
+            ))}
+          </View>
+        </Section>
 
         <Section title="Logo">
           <View className="flex-row items-center gap-16">
@@ -209,6 +217,7 @@ function GalleryContent() {
           <DifferenceValue value="-30" unit="litres" withinLimit />
           <DifferenceValue value="-42" unit="litres" hideWord />
           <DifferenceValue value="-1250" unit="rupees" look="inline" />
+          <DifferenceValue value="-1250" unit="rupees" look="big" />
         </Section>
 
         <Section title="Number inputs">
@@ -238,17 +247,11 @@ function GalleryContent() {
           <FlagNote emphasis="Check the dip once more.">Dip is 80 L less than the IOCL report.</FlagNote>
         </Section>
 
-        <Section title="Nozzle rows">
-          <NozzleGroupHeader product="HSD" detail="· ₹90.00/L" />
-          <NozzleColumnHeader />
-          <NozzleRow label="HSD-A" opening="48,210.00" closing={closing} onChangeClosing={setClosing} sale="680.00" />
-          <NozzleRow label="HSD-B" opening="31,455.50" closing="31265.50" error="Less than the opening. Check the meter." />
-          <NozzleRow label="HSD-C" opening="52,904.00" closing="" />
-          <NozzleGroupHeader product="MS" detail="· ₹101.00/L" />
-          <NozzleRow label="MS-A" opening="19,850.00" closing="20204" sale="354.00" openingState="pending" note="New opening waits for the owner." />
-          <NozzleRow label="MS-D" opening="19,850.00" closing="20204" sale="354.00" openingState="approved" note="Meter change approved." noteTone="success" />
-          <NozzleRow label="MS-B" opening="—" closing="" placeholder="After Shift A" />
-          <NozzleRow label="MS-C" openingInput={{ value: "", onChange: () => {} }} closing="" />
+        <Section title="One number per line (meters, money, dips)">
+          <RowInput label="HSD-3" sub={"Opening 6,90,407.87\nSold 410 L"} value={closing} onChangeText={setClosing} />
+          <RowInput label="HSD-4" sub="Opening 11,11,218.79" value="1111118.79" onChangeText={() => {}} error="Less than the opening. Look at HSD-4 again." />
+          <RowInput label="Cash in the drawer" sub="Notes and coins, all of it" unit="₹" value="0" onChangeText={() => {}} />
+          <RowInput label="Diesel tank" sub="23 Dec, 6 AM: 114.8 cm" unit="cm" value="" onChangeText={() => {}} />
         </Section>
 
         <Section title="Tanker chambers">
@@ -263,51 +266,10 @@ function GalleryContent() {
           </View>
         </Section>
 
-        <Section title="Cash note count">
-          <NoteCountRow note="₹500" count="150" amount="₹75,000" />
-          <NoteCountRow note="₹200" count="" amount="₹0" />
-        </Section>
-
-        <Section title="Price confirm strip">
-          <PriceStrip state="toConfirm" note="Same as yesterday" items={[{ product: "HSD", price: "₹90.00" }, { product: "MS", price: "₹101.00" }]} />
-          <PriceStrip
-            state="changed"
-            note="Set by owner"
-            items={[
-              { product: "HSD", price: "₹90.50", was: "₹90.00" },
-              { product: "MS", price: "₹101.00" },
-            ]}
-          />
-          <PriceStrip state="confirmed" items={[{ product: "HSD", price: "₹90.00" }, { product: "MS", price: "₹101.00" }]} />
-          <PriceStrip
-            state="toConfirm"
-            note="Same as yesterday"
-            items={[{ product: "HSD", price: "₹101.74" }, { product: "MS", price: "₹110.07" }]}
-            onConfirm={() => {}}
-            onDifferent={() => {}}
-          />
-          <PriceStrip state="confirmed" items={[{ product: "HSD", price: "₹101.74" }]} onDifferent={() => {}} />
-          <PriceStrip
-            state="waiting"
-            items={[]}
-            waiting={[{ id: "w1", product: "HSD", price: "₹102.10", now: "₹101.74", askedBy: "Ravi" }]}
-            onDifferent={() => {}}
-          />
-          <PriceStrip
-            state="waiting"
-            items={[]}
-            waiting={[{ id: "w2", product: "MS", price: "₹110.50", now: "₹110.07", askedBy: "Ravi" }]}
-            onApprove={() => {}}
-            onKeep={() => {}}
-          />
-        </Section>
-
-        <Section title="Numbered parts and Saved tick (Sales, Tanker)">
+        <Section title="Numbered parts (Tanker)">
           <PartHeader number={1} title="Cash" done />
-          <NumericInput label="Cash in the drawer now (notes + coins)" value="12885.60" unit="₹" justSaved />
           <PartHeader number={2} title="Paytm, card, XtraPower, bank" />
           <PartHeader number={3} title="Credit slips" right={<Text variant="number-inline">₹1,65,935</Text>} />
-          <NumericInput label="Not settled yet (optional)" value="" unit="₹" helper="Part of today's Paytm not in the bank yet. Doesn't change the money check." />
         </Section>
 
         <Section title="Fuel trend chart (Dashboard)">
@@ -337,6 +299,41 @@ function GalleryContent() {
                 ],
               },
             ]}
+          />
+        </Section>
+
+        <Section title="Owner alert (bell)">
+          <AlertCard
+            alert={{
+              id: "g1",
+              dayId: "g1",
+              businessDate: "2026-12-20",
+              who: "Ramesh",
+              lastChangeAt: "2026-12-23T10:35:00Z",
+              seenAt: null,
+              changes: [
+                { key: "1", label: "Shift A · Paytm", unit: "RS", old: "150490.00", new: "145490.00" },
+                { key: "2", label: "Shift C · HSD-3 closing meter", unit: "METER", old: "48210.50", new: "48260.50" },
+                { key: "3", label: "Shift B · credit slip 5650, Test Transport and Logistics", unit: "RS", old: null, new: "15000.00" },
+                { key: "4", label: "HSD-1 closing dip", unit: "CM", old: "123.4", new: "122.9" },
+                { key: "5", label: "Shift A · who was on HSD-3", unit: "TEXT", old: "Ramesh", new: "Suresh" },
+                { key: "6", label: "Shift B · Paytm", unit: "RS", old: "9000.00", new: "9100.00" },
+              ],
+            }}
+            onSeen={() => {}}
+            onOpen={() => {}}
+          />
+          <AlertCard
+            alert={{
+              id: "g2",
+              dayId: "g2",
+              businessDate: "2026-12-21",
+              who: "Ramesh",
+              lastChangeAt: "2026-12-23T10:35:00Z",
+              seenAt: "2026-12-23T11:00:00Z",
+              changes: [{ key: "1", label: "Shift A · HSD-3 opening meter (copied from the shift before)", unit: "METER", old: "48210.50", new: "48260.50" }],
+            }}
+            onOpen={() => {}}
           />
         </Section>
 
@@ -372,18 +369,24 @@ function GalleryContent() {
           <DateStepper label="Tue, 15 Sep 2026" caption="16 days ago" />
         </Section>
 
-        <Section title="Today">
-          <ProgressBar done={4} total={8} left={<StatusPill status="draft" />} save="saved" />
-          <SectionCard title="Opening dip" subtitle="Done · 2 tanks" status="done" />
-          <SectionCard title="Tanker" subtitle="Done · OD02CD9087" status="done" flags={1} />
-          <SectionCard title="Shift B readings" subtitle="6 of 8 nozzles" status="inProgress" next />
-          <SectionCard title="Shift C readings" subtitle="To do · 10 PM to 6 AM" status="todo" />
-          <SectionCard title="Closing dip" subtitle="1 reading outside the chart" status="inProgress" errors={1} />
-          <SectionCard title="Sales" subtitle="View only" status="locked" />
+        <Section title="Steps (Today, Shift)">
+          <StepList
+            steps={[
+              { key: "A", title: "Shift A", detail: "₹1,48,220 received", done: true, right: <DifferenceValue value="0" unit="rupees" look="inline" />, onPress: () => {} },
+              { key: "B", title: "Shift B", detail: "Money left", detailSaved: "Meters saved", done: false, next: true, onPress: () => {} },
+              { key: "C", title: "Shift C", detail: "Meters, then cash, Paytm, cards", done: false, onPress: () => {} },
+              { key: "D", title: "Finish the day", detail: "Tank dips, tanker, send", done: false, onPress: () => {} },
+            ]}
+          />
+          <StepTabs tabs={[{ value: "a", label: "Meters", done: true }, { value: "b", label: "Money" }]} value="b" onChange={() => {}} />
+          <Fold label="More: bank transfer, cash at start">
+            <Text>Inside the fold.</Text>
+          </Fold>
           <View className="flex-row flex-wrap gap-16">
             <SaveIndicator state="saved" />
             <SaveIndicator state="saving" />
             <SaveIndicator state="offline" />
+            <SaveIndicator state="offline" waiting={3} />
           </View>
         </Section>
 

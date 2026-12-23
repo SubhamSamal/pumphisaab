@@ -16,6 +16,7 @@ import {
   type DifferenceBar,
 } from "@/components/ui";
 import type { Product } from "@/calc";
+import { MoneyByType } from "@/features/dashboard/MoneyByType";
 import { NozzleChecks } from "@/features/dashboard/NozzleChecks";
 import { useFuelTrend, useNozzleChecks } from "@/features/dashboard/queries";
 import { TREND_DAYS, latestWithDifference, trendBars, type TrendBar } from "@/features/dashboard/trend";
@@ -47,7 +48,7 @@ export default function DashboardScreen() {
 function OwnerDashboard() {
   const me = useMembership();
   const router = useRouter();
-  const { today, serverKnown, setDate } = useSelectedDay();
+  const { today, date, serverKnown, setDate } = useSelectedDay();
   const trend = useFuelTrend(me.pump.id, serverKnown ? today : undefined);
   const checks = useNozzleChecks(me.pump.id, serverKnown ? today : undefined);
   const [fuel, setFuel] = useState<Product>("HSD");
@@ -65,7 +66,7 @@ function OwnerDashboard() {
 
   const openDay = (date: string) => {
     setDate(date);
-    router.push({ pathname: "/day/review", params: { date } });
+    router.push({ pathname: "/day/finish", params: { date } });
   };
 
   return (
@@ -131,6 +132,8 @@ function OwnerDashboard() {
           </>
         )}
 
+        <MoneyByType pumpId={me.pump.id} date={serverKnown ? date : undefined} />
+
         {checks.data && checks.data.length > 0 ? <NozzleChecks groups={checks.data} /> : null}
 
         <ComingSoon icon="dashboard" line="Today's summary and the 30-day matched calendar arrive in Phase 6." />
@@ -160,7 +163,7 @@ function scaleLabels(bars: TrendBar[]): { topLabel?: string; bottomLabel?: strin
   return { topLabel: `+${whole.toFixed(0)} L`, bottomLabel: `−${whole.toFixed(0)} L` };
 }
 
-/** The day tapped: tank, meters, Difference and about ₹, with a way into its Review. */
+/** The day tapped: tank, meters, Difference and about ₹, with a way into it. */
 function DayDetail({ bar, onOpen }: { bar: TrendBar; onOpen: () => void }) {
   const c = bar.cell;
   return (
@@ -187,7 +190,7 @@ function DayDetail({ bar, onOpen }: { bar: TrendBar; onOpen: () => void }) {
           ) : null}
         </>
       ) : null}
-      <Button label="Open this day's Review" size="M" variant="secondary" onPress={onOpen} />
+      <Button label="Open this day" size="M" variant="secondary" onPress={onOpen} />
     </Card>
   );
 }

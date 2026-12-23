@@ -19,7 +19,7 @@ const files = ["app", "src"].flatMap((d) => tsxFiles(join(ROOT, d))).map((path) 
 
 describe("typed text is never cut off", () => {
   const withInputs = files.filter((f) => /<TextInput\s/.test(f.code));
-  it("finds the typing boxes", () => expect(withInputs.length).toBeGreaterThanOrEqual(4));
+  it("finds the typing boxes", () => expect(withInputs.length).toBeGreaterThanOrEqual(3));
 
   for (const f of withInputs) {
     it(`${f.name}: every TextInput uses typingText`, () => {

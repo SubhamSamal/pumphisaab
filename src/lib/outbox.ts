@@ -73,6 +73,33 @@ export async function flushOutbox(
   return { left: [], sent, dropped };
 }
 
+export type QueuedSave = Omit<OutboxItem, "id" | "at">;
+
+/**
+ * Sends box saves one after the other, so an older number can never land after a newer one. With no
+ * internet a save joins the waiting ones; while any wait, new ones queue behind them.
+ */
+export function makeSender(queue: { waiting: () => number; add: (item: QueuedSave) => void; flush: () => void }) {
+  let last: Promise<unknown> = Promise.resolve();
+  return (item: QueuedSave, sendNow: () => Promise<void>): Promise<void> => {
+    const job = last.then(async () => {
+      if (queue.waiting() > 0) {
+        queue.add(item);
+        queue.flush();
+        return;
+      }
+      try {
+        await sendNow();
+      } catch (e) {
+        if (!isNoInternet(e)) throw e;
+        queue.add(item);
+      }
+    });
+    last = job.catch(() => {});
+    return job;
+  };
+}
+
 /** A Save-button form (tanker, slip, expense) with no internet: its draft is kept on the phone (D67). */
 export function formSaveError(message: string): string {
   return isNoInternet({ message }) ? "No internet. What you typed is kept on this phone; tap Save again when the internet is back." : message;

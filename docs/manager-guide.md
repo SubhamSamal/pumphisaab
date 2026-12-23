@@ -4,26 +4,24 @@
 1. Open the link on your Android phone in Chrome › Install. If Android asks, allow installs from Chrome. If it warns "unknown app": More details › Install anyway.
 2. Open PumpHisaab › type the username and password the owner gave you › Sign in.
 
-*Every day, top to bottom on Today*
-1. *Today's price* › check it › Confirm.
-2. *Opening dip*: dip in cm for each tank (IOCL stock if you have it).
-3. *Tanker*: only if a tanker came. Add tanker › challan details › each chamber's litres, dip before and dip after › Save.
-4. *Shift A, B, C readings*: closing of every nozzle, tick who worked, testing litres.
-5. *Sales*: for each shift: cash notes and coins, Paytm, Card, XtraPower, Bank, credit slips, payments from customers › *Done*.
-6. *Expenses*: every rupee paid out, and from which shift's cash. Nothing paid out? Tap "No expenses today".
-7. *Closing dip*: dip in cm for each tank.
-8. *Review and submit* (last card): check Fuel, Money, Summary › Submit day.
+*Every day: tap the big button on Today. It always says what is next.*
+1. *Fill Shift A* › *Meters*: who worked, then the closing meter of every nozzle.
+2. *Money*: count the cash (no cash? type 0), then Paytm, PhonePe, XtraPower, cards, tea and food. Tap *Shift A done*.
+3. The same for Shift B and Shift C.
+4. *Finish the day* (after 6 AM): the dip of both tanks, tanker No or Yes, then *Send to owner*.
 
-*Colours on Summary*
-🔴 Red: fix it before you can submit (the line tells you what and where).
-🟡 Yellow: small difference. You can submit; the owner will see it.
-🟢 Green: checks that passed.
+*Credit slip (any time)*
+Tap *+ Credit slip* › last 4 digits of the vehicle › tap it, the company fills in › rupees › *Save, next slip*. Check the slip number and the shift at the bottom.
+
+*What it shows*
+🟢 Matched or OK. 🔴 Short: money or fuel missing. 🟠 Excess: too much. Short or excess? Look at the cash count first, then Paytm, then a missing slip.
 
 *Good to know*
-- Every box saves by itself when you leave it. "Saved" at the top means it's safe.
-- No internet? Keep typing. It says "Offline · 2 waiting" and sends by itself when the internet is back.
-- Pressed Back by mistake on a tanker, slip or expense? Open it again: what you typed comes back.
+- Everything you type is kept, even if the phone rings or the app closes. Open it again and continue.
+- No internet? Keep typing. It says "Saved on this phone" and sends by itself later.
+- The price comes from the owner. If the machine shows another price, tell the owner.
+- The morning dip is filled from last night's dip.
 - A slip number can be used only once.
-- Submit yesterday before today.
-- A mistake after Submit? Fix it and tap Submit again. Every change is saved with your name.
+- Send yesterday before today.
+- A mistake after sending, even on an old day? Open that day and fix it. The owner sees the old and the new number, with your name.
 - Any problem: send the owner a screenshot.

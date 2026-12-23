@@ -1,16 +1,10 @@
 {
   "kind": "day",
   "source": "H5, H6",
-  "description": "Price not confirmed (no money worked out) and a negative expense.",
+  "description": "No petrol price set (no money worked out) and a negative expense.",
   "input": {
     "businessDate": "2026-10-01",
-    "priceConfirmed": false,
     "prices": [
-      {
-        "product": "MS",
-        "perLitre": "101.00",
-        "startsOn": "2026-09-01"
-      },
       {
         "product": "HSD",
         "perLitre": "90.00",

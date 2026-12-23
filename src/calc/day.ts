@@ -51,13 +51,12 @@ export function evaluateDay(day: DayInput, rules: Rules = DEFAULT_RULES): DayRes
     if (chart) charts.set(tank.id, chart);
   }
 
-  // 2. Today's price per fuel. Money is worked out only once the manager has confirmed it.
-  const pricesFound: Partial<Record<Product, Decimal>> = {};
+  // 2. The day's price per fuel, set by the owner (D129).
+  const prices: Partial<Record<Product, Decimal>> = {};
   for (const fuel of FUELS) {
     const price = priceFor(day.prices, fuel, day.businessDate);
-    if (price) pricesFound[fuel] = price;
+    if (price) prices[fuel] = price;
   }
-  const prices = day.priceConfirmed ? pricesFound : {};
 
   // 3. Litres per shift, tanker totals, then the two matches.
   const litresPerShift = day.shifts.map(shiftLitres);
@@ -84,7 +83,7 @@ export function evaluateDay(day: DayInput, rules: Rules = DEFAULT_RULES): DayRes
     ...checkDipsInChart(day.tankDays, charts, labels), // H3
     ...checkSectionsDone(day.sectionsDone), // H4
     ...checkNoNegatives(typedValues(day.shifts, day.expenses, day.customerPayments, day.tankDays, day.tankers)), // H5
-    ...checkPrices(day.priceConfirmed, pricesFound, fuelsInUse), // H6
+    ...checkPrices(prices, fuelsInUse), // H6
     ...checkSlipNumbers(day.shifts, day.earlierSlipNumbers), // H7
     ...day.shifts.flatMap(checkTests), // H8
     ...day.shifts.flatMap((s, i) => checkCreditLitres(s, litresPerShift[i], prices, rules)), // H9

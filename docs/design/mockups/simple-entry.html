@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PumpHisaab: simple entry (try it)</title>
+<style>
+:root{--p:#0F766E;--ps:#E6F4F2;--op:#fff;--bg:#fff;--sf:#F8FAFC;--bd:#E2E8F0;--bs:#8494A8;--t1:#0F172A;--t2:#475569;--t3:#5B6B80;--ph:#B4BDC9;--ok:#166534;--oks:#ECFDF3;--wa:#92400E;--was:#FFF7E6;--da:#991B1B;--das:#FEF2F2;--page:#E9EEF3}
+[data-t=dark]{--p:#2DD4BF;--ps:#0F2E2B;--op:#04201D;--bg:#0B1220;--sf:#111A2B;--bd:#1F2A3D;--bs:#64748B;--t1:#F1F5F9;--t2:#CBD5E1;--t3:#8A9BB2;--ph:#4B5B73;--ok:#4ADE80;--oks:#0F2A1B;--wa:#FBBF24;--was:#2B2110;--da:#FCA5A5;--das:#2A1418;--page:#05090F}
+*{box-sizing:border-box;margin:0}
+body{font:16px/24px Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--page);color:var(--t1);-webkit-font-smoothing:antialiased}
+.wrap{display:flex;gap:40px;justify-content:center;align-items:flex-start;padding:32px}
+.side{width:300px;padding-top:8px}.side h1{font-size:22px;line-height:28px;margin-bottom:8px}.side p{color:var(--t2);font-size:14px;line-height:20px;margin-bottom:16px}
+.side button{display:block;width:100%;text-align:left;min-height:44px;padding:0 12px;border:0;border-radius:8px;background:none;color:var(--t2);font:inherit;cursor:pointer}
+.side button[aria-current=true]{background:var(--bg);color:var(--t1);font-weight:600}
+.phone{width:390px;height:780px;background:var(--bg);border-radius:28px;overflow:hidden;display:flex;flex-direction:column;border:1px solid var(--bd)}
+@media(max-width:760px){.wrap{padding:0;display:block}.side{display:none}.phone{width:100%;height:100dvh;border-radius:0;border:0}}
+header{display:flex;align-items:center;gap:12px;min-height:64px;padding:8px 16px;border-bottom:1px solid var(--bd)}
+header b{font-size:20px;line-height:26px;font-weight:600;display:block}header small{color:var(--t2);font-size:14px;line-height:20px;display:block}header>div{flex:1;min-width:0}
+.ic{width:48px;height:48px;border:0;background:none;color:var(--t1);font-size:24px;cursor:pointer;margin:0 -12px;flex:none;display:grid;place-items:center}
+main{flex:1;overflow:auto;padding:16px;display:flex;flex-direction:column;gap:20px}
+footer{border-top:1px solid var(--bd);padding:12px 16px 16px;display:flex;flex-direction:column;gap:10px}
+.b{min-height:56px;width:100%;border-radius:12px;border:1.5px solid var(--p);background:var(--p);color:var(--op);font-family:inherit;font-weight:600;font-size:18px;line-height:24px;cursor:pointer;padding:0 16px}
+.b.s{background:none;color:var(--p)}.card>.b+.l{margin:-4px 0 -8px}.b.m{min-height:48px;font-size:16px;width:auto}
+.l{border:0;background:none;color:var(--p);font-family:inherit;font-weight:600;font-size:16px;line-height:24px;min-height:48px;padding:0;cursor:pointer;text-align:left}
+button:focus-visible,input:focus-visible{outline:3px solid var(--p);outline-offset:2px}
+.card{border:1px solid var(--bd);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:12px}
+h2{font-size:18px;line-height:24px;font-weight:600}.mu{color:var(--t2);font-size:14px;line-height:20px}
+.row{display:flex;align-items:center;gap:12px}.row>.g{flex:1;min-width:0}.num{font-variant-numeric:tabular-nums}
+label.f{display:grid;grid-template-columns:1fr 176px;align-items:center;gap:12px;min-height:64px;border-bottom:1px solid var(--bd)}
+label.f:last-child{border-bottom:0}label.f span b{font-weight:600;display:block}label.f span small{color:var(--t2);font-size:14px;line-height:20px;display:block}
+label.f .in,.in{position:relative;display:block}.in i{position:absolute;top:13px;font-style:normal;color:var(--t2)}.in.pre i{left:12px}.in.suf i{right:12px}.in.suf input{padding-right:42px}.in.pre input.left{padding-left:32px}
+input{width:100%;height:52px;border:1.5px solid var(--bs);border-radius:10px;background:var(--bg);color:var(--t1);font-family:inherit;font-weight:600;font-size:20px;line-height:28px;padding:0 12px;text-align:right;font-variant-numeric:tabular-nums}
+input::placeholder{color:var(--ph);font-weight:400}input.bad{border-color:var(--da)}input.left{text-align:left}
+.err{color:var(--da);font-size:16px;font-weight:600}
+.steps{list-style:none;padding:0}
+.steps li{position:relative}.steps li:not(:last-child)::before{content:"";position:absolute;left:15px;top:44px;bottom:-12px;width:2px;background:var(--bd)}
+.steps button{display:flex;gap:12px;align-items:center;width:100%;min-height:64px;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;padding:6px 0}
+.dot{width:32px;height:32px;border-radius:50%;border:2px solid var(--bs);display:grid;place-items:center;flex:none;font-weight:600;font-size:15px;color:var(--t2);background:var(--bg);position:relative}
+.dot.ok{background:var(--ok);border-color:var(--ok);color:var(--bg)}.dot.now{border-color:var(--p);color:var(--p);background:var(--ps)}
+.st{font-weight:600;font-size:16px;white-space:nowrap}.st.ok{color:var(--ok)}.st.da{color:var(--da)}.st.wa{color:var(--wa)}
+.pill{display:inline-flex;align-items:center;gap:8px;border-radius:10px;padding:12px 14px;font-weight:600;font-size:18px}.pill.ok{background:var(--oks);color:var(--ok)}.pill.da{background:var(--das);color:var(--da)}.pill.wa{background:var(--was);color:var(--wa)}
+.sv{color:var(--ok);font-weight:600}.next{color:var(--p);font-size:14px;margin-left:6px}.ch{color:var(--t2);font-size:22px}.tag{font-size:14px;font-weight:600;color:var(--t2)}
+.sug{display:flex;flex-direction:column}.sug button{min-height:52px;border:0;border-bottom:1px solid var(--bd);background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.seg{display:flex;border:1.5px solid var(--bs);border-radius:10px;overflow:hidden}.seg button{flex:1;min-height:48px;border:0;background:none;color:var(--t2);font-family:inherit;font-weight:600;font-size:16px;line-height:24px;cursor:pointer}.seg button+button{border-left:1.5px solid var(--bs)}.seg button[aria-current=step]{background:var(--ps);color:var(--p)}.seg button[aria-pressed=true]{background:var(--ps);color:var(--t1)}.seg button[aria-pressed=true]::before{content:'✓ '}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.big{font-size:32px;line-height:40px;font-weight:600}
+nav{display:flex;border-top:1px solid var(--bd)}nav button{flex:1;min-height:56px;border:0;background:none;color:var(--t2);font-family:inherit;font-weight:500;font-size:14px;line-height:20px;cursor:pointer}nav button[aria-current=true]{color:var(--p);font-weight:600}
+.rowb{display:flex;padding:0;gap:12px;align-items:center;width:100%;min-height:52px;border:0;border-bottom:1px solid var(--bd);background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}.rowb .g{flex:1}.toast{background:var(--oks);color:var(--ok);border-radius:10px;padding:10px 14px;font-weight:600}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <aside class="side">
+    <h1>Try it like a manager</h1>
+    <p>Made-up names and numbers. Close and reopen it: it continues. Tap through a day, or jump to a screen.</p>
+    <div id="jump"></div>
+    <button id="fresh">Start the day again</button>
+    <button id="theme">Switch light / dark</button>
+  </aside>
+  <div class="phone" id="app"></div>
+</div>
+<script>
+const HSD=101.74, MS=110.07, H={A:'6 AM to 2 PM',B:'2 PM to 10 PM',C:'10 PM to 6 AM'};
+const inr=(n,d=0)=>{const s=Math.abs(n).toFixed(d).split('.');let i=s[0];if(i.length>3)i=i.slice(0,-3).replace(/\B(?=(\d\d)+$)/g,',')+','+i.slice(-3);return (n<0?'−':'')+'₹'+i+(s[1]?'.'+s[1]:'')};
+const met=n=>inr(n,2).replace('₹','');
+const N=[['HSD-1',473895.24],['HSD-2',640774.24],['HSD-3',690407.87],['HSD-4',1111218.79],['MS-1',44410.03],['MS-2',24208.98],['MS-3',138091.42],['MS-4',32027.26]];
+const mk=()=>({close:{},pay:{},people:false,test:false,done:false,slips:[]});
+const S={v:'today',sh:'A',s:{A:mk(),B:mk(),C:mk()},more:false,slip:{},no:6301,dip:{},tanker:null,sub:false,toast:'',dark:false,theme:false};
+const VEH=[['OD19Z3404','Kalinga Roadways'],['OD19G4267','Kalinga Roadways'],['OD35J5781','Mahanadi Transport'],['OD35H9924','Mahanadi Transport'],['OD04L5651','Sai Logistics']];
+const CO=['Kalinga Roadways','Mahanadi Transport','Sai Logistics'];
+S.s.A.slips=[{no:6299,co:'Kalinga Roadways',v:'OD19Z3404',rs:12000},{no:6300,co:'Mahanadi Transport',v:'OD35J5781',rs:17000}];
+const open=(sh,i)=>{let o=N[i][1];for(const k of 'ABC'){if(k===sh)break;o=+(S.s[k].close[i]||o)}return o};
+const calc=sh=>{const s=S.s[sh];let hs=0,ms=0,typed=0,bad=0;N.forEach((n,i)=>{const c=s.close[i];if(c){typed++;const d=c-open(sh,i);if(d<0)bad++;else n[0][0]==='H'?hs+=d:ms+=d}});if(s.test===true){hs=Math.max(0,hs-20);ms=Math.max(0,ms-20)}if(s.test==='some')N.forEach((n,i)=>{if((s.tz||{})[i])n[0][0]==='H'?hs-=5:ms-=5});
+ const should=hs*HSD+ms*MS,sl=s.slips.reduce((a,x)=>a+x.rs,0);let r=sl;Object.values(s.pay).forEach(v=>r+=+v||0);return{hs,ms,typed,bad,should,sl,rec:r,diff:r-should,cash:s.pay.cash!==undefined&&s.pay.cash!==''}};
+const res=d=>Math.abs(d)<=100?['ok','Matched']:d<0?['da','Short '+inr(d)]:['wa','Excess +'+inr(d)];
+const head=(t,s,back)=>`<header>${back?`<button class="ic" aria-label="Back" data-go="${back}">‹</button>`:''}<div><b>${t}</b>${s?`<small>${s}</small>`:''}</div></header>`;
+const com=v=>{const m=/^(\d+)(\..*)?$/.exec(String(v??'').replace(/,/g,''));return m?inr(+m[1]).slice(1)+(m[2]||''):(v??'')};
+const f=(l,sub,k,v,u='',a='')=>`<label class="f"><span><b>${l}</b>${sub?`<small>${sub}</small>`:''}</span><span class="in ${u==='₹'?'pre':u?'suf':''}">${u?`<i>${u}</i>`:''}<input inputmode="decimal" enterkeyhint="next" data-k="${k}" value="${k==='slipno'?v:com(v)}" ${a}></span></label>`;
+const sh=()=>S.slip.sh||(String(S.slip.back).startsWith('money')?S.sh:cur()||'C');
+const mets=k=>{const x=calc(k);return{n:x.typed-x.bad,all:x.typed===N.length&&!x.bad}};
+const cur=()=>['A','B','C'].find(k=>!S.s[k].done);
+const views={
+today(){const c=cur(),n=S.sub?null:c;
+ const row=(ok,now,i,t,sub,go,st='')=>`<li><button data-go="${go}"><span class="dot ${ok?'ok':now?'now':''}">${ok?'✓':i}</span><span class="g" style="flex:1"><b style="font-weight:600">${t}${now?' <span class="next">Next</span>':''}</b><br><span class="mu">${sub}</span></span>${st}<span class="ch">›</span></button></li>`;
+ const rows=['A','B','C'].map((k,i)=>{const s=S.s[k],x=calc(k),r=res(x.diff);return row(s.done,k===n,i+1,'Shift '+k,s.done?`${inr(x.rec)} received`:mets(k).all?'<span class="sv">✓ Meters saved</span> · Money left':mets(k).n?`<span class="sv">✓ ${mets(k).n} of ${N.length} meters saved</span>`:'Meters, then cash, Paytm, cards','meters:'+k,s.done?`<span class="st ${r[0]}">${r[1]}</span>`:'')}).join('').replace(/data-go="meters:([ABC])"/g,(m,k)=>mets(k).all?`data-go="money:${k}"`:m);
+ return head('Shree Pump','Wed, 23 Dec 2026')+`<main>${S.toast?`<div class="toast" role="status">✓ ${S.toast}</div>`:''}
+ ${S.sub?`<div class="card"><h2>Day sent to the owner</h2><span class="mu">You can still fix any number.</span></div>`
+ :`<button class="b" data-go="${n?(mets(n).all?'money:':'meters:')+n:'end'}">${n?(mets(n).all?'Continue Shift '+n+': money':mets(n).n?'Continue Shift '+n+': meters':'Fill Shift '+n):'Finish the day'}</button>`}
+ <button class="b s" data-a="newslip">+ Credit slip</button>
+ <div><h2 style="margin-bottom:8px">Today, 4 steps</h2><ul class="steps">${rows}${row(S.sub,!n&&!S.sub,4,'Finish the day',S.sub?'Sent':'Tank dips, tanker, send','end')}</ul></div><p class="mu">Price today: diesel ₹101.74, petrol ₹110.07</p></main>${nav(0)}`},
+meters(){const k=S.sh,s=S.s[k],x=calc(k),left=N.length-x.typed;
+ return head('Shift '+k,H[k],'today')+`<main>${two(0,k)}
+ <div class="card"><div class="row"><span class="g"><span class="mu">Who worked</span><br><b style="font-weight:600">Ramesh, Suresh</b></span>${s.people?'<span class="st ok">✓</span><button class="l">Change</button>':''}</div>${s.people?'':'<div class="row"><button class="b s m" data-a="people">Yes, same as yesterday</button><button class="l">Change</button></div>'}</div>
+ ${['HSD','MS'].map(p=>`<section><div class="bar"><h2>${p==='HSD'?'Diesel':'Petrol'}</h2><span class="tag" style="width:176px;text-align:right">Closing meter now</span></div>${N.map((n,i)=>n[0].startsWith(p)?f(n[0],'Opening '+met(open(k,i)),'close.'+i,s.close[i],'',s.close[i]&&s.close[i]<open(k,i)?'class="bad"':'')+(s.close[i]&&s.close[i]<open(k,i)?`<div class="err">Less than the opening. Look at ${n[0]} again.</div>`:''):'').join('')}</section>`).join('')}
+ ${k==='A'?`<div class="card"><div class="row"><span class="g"><b style="font-weight:600">5 L test on every nozzle?</b><br><span class="mu">Fuel poured back in the tank</span></span></div><div class="seg"><button data-a="test1" aria-pressed="${s.test===true}">Yes, all</button><button data-a="test0" aria-pressed="${s.test===null}">No</button><button data-a="test2" aria-pressed="${s.test==='some'}">Some</button></div>${s.test===true?'<span class="mu">Taken off the sale: diesel 20 L, petrol 20 L</span>':s.test==='some'?`<span class="mu">Tap each nozzle tested</span><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">${N.map((n,i)=>`<button class="b s m" data-a="tz" data-i="${i}">${(s.tz||{})[i]?'✓ ':''}${n[0]}</button>`).join('')}</div>`:''}</div>`:''}
+ <button class="l" data-a="more">${S.more?'Hide':'Meter changed, who on which nozzle'}</button>${S.more?'<button class="l">Meter changed or repaired</button><button class="l">Who was on which nozzle</button>'+(k==='A'?'':'<button class="l">A nozzle was tested</button>'):''}</main>
+ <footer><div class="bar"><span class="mu">${x.bad?'<span class="err">Fix the red meter</span>':mets(k).all?'<span class="sv">✓ All meters saved</span>':mets(k).n?`<span class="sv">✓ ${mets(k).n} of ${N.length} saved</span>`:'0 of '+N.length+' meters'}</span><b class="num" style="font-weight:600">${x.typed?met(x.hs+x.ms)+' L sold':''}</b></div><button class="b ${left||x.bad||!s.people?'s':''}" data-a="tomoney">Next: money</button></footer>`},
+money(){const k=S.sh,s=S.s[k],x=calc(k),r=res(x.diff);
+ return head('Shift '+k,H[k],'meters:'+k)+`<main>${two(1,k)}
+ <section>${f('Cash in the drawer','Notes and coins, all of it','pay.cash',s.pay.cash,'₹')}${S.tried&&!x.cash?'<div class="err">Type the cash you counted. If none, type 0.</div>':''}${f('Paytm','','pay.paytm',s.pay.paytm,'₹')}${f('PhonePe','','pay.pp',s.pay.pp,'₹')}${f('XtraPower','','pay.xp',s.pay.xp,'₹')}${f('Debit card','','pay.dc',s.pay.dc,'₹')}${f('Credit card','','pay.cc',s.pay.cc,'₹')}</section>
+ <section><h2>Paid out of the drawer</h2>${f('Tea','','pay.tea',s.pay.tea,'₹')}${f('Fooding','','pay.food',s.pay.food,'₹')}</section>
+ <div class="card"><div class="row"><span class="g"><b style="font-weight:600">${s.slips.length} credit slip${s.slips.length===1?'':'s'}</b><br><span class="mu">In Shift ${k}</span></span><b class="num" style="font-weight:600">${inr(x.sl)}</b></div><button class="l" data-a="newslip">+ Credit slip</button></div>
+ <div style="display:grid"><button class="l">+ Other expense</button><button class="l">+ Customer paid old dues</button><button class="l" data-a="more">${S.more?'Hide':'More: bank transfer, cash taken out'}</button>${S.more?f('Bank transfer','','pay.bt',s.pay.bt,'₹')+f('Cash put in the bank','','pay.cb',s.pay.cb,'₹')+'<button class="l">Cash at start was ₹36,644 · Change</button>':''}</div></main>
+ <footer><div class="bar"><span><span class="mu">Received</span><br><b class="num" style="font-weight:600">${inr(x.rec)}</b></span><span class="st ${x.cash?r[0]:''}">${x.cash?r[1]:'Type the cash first'}</span></div><button class="b ${x.cash?'':'s'}" data-a="done">Shift ${k} done</button></footer>`},
+result(){const k=S.sh,x=calc(k),r=res(x.diff),n=cur();
+ return head('Shift '+k+' done',['A','B','C'].filter(z=>S.s[z].done).length+' of 3 shifts done')+`<main style="justify-content:center"><div class="pill ${r[0]}" style="font-size:32px;line-height:40px;padding:28px 20px;justify-content:center">${r[0]==='ok'?'✓ ':''}${r[1]}</div><div class="card"><div class="row"><span class="g mu">Should have</span><b class="num">${inr(x.should)}</b></div><div class="row"><span class="g mu">Received</span><b class="num">${inr(x.rec)}</b></div><div class="row"><span class="g mu">Diesel sold</span><b class="num">${met(x.hs)} L</b></div><div class="row"><span class="g mu">Petrol sold</span><b class="num">${met(x.ms)} L</b></div></div>${r[0]==='ok'?'':`<div><h2>Check these first</h2><p class="mu" style="font-size:16px;line-height:24px">Cash count, then Paytm, then a missing credit slip.</p></div><button class="b s" data-go="money:${k}">Fix a number</button>`}</main>
+ <footer><button class="b" data-go="${n?'meters:'+n:'end'}">${n?'Next: Shift '+n:'Finish the day'}</button><button class="l" style="text-align:center" data-go="today">Back to Today</button></footer>`},
+slip(){const q=S.slip,m=(q.v||'').replace(/\s/g,'').toUpperCase(),hit=m.length>=2&&!q.picked?VEH.filter(v=>v[0].includes(m)).slice(0,3):[],ok=q.v&&q.co&&+q.rs>0;
+ return head('Credit slip','Shift '+sh()+', slip '+S.no,q.back||'today')+`<main>${S.toast?`<div class="toast" role="status">✓ ${S.toast}</div>`:''}
+ <section><label><b style="font-weight:600">Vehicle number</b><span class="mu" style="display:block;margin-bottom:8px">Type the last 4 digits</span><input class="left" data-k="slip.v" autocapitalize="characters" value="${q.v||''}" placeholder="e.g. 4267"></label>${q.tried&&!q.v?'<div class="err">Type the vehicle number</div>':''}
+ <div class="sug">${hit.map(h=>`<button data-a="veh" data-i="${VEH.indexOf(h)}"><b style="font-weight:600">${h[0]}</b><span class="mu">${h[1]}</span></button>`).join('')}</div></section>
+ ${m.length<4&&!q.picked?'':q.co&&!q.pick?`<section><b style="font-weight:600">Company</b><div class="row"><span class="g" style="font-size:18px">${q.co}</span><button class="l" data-a="co">Change</button></div></section>`:hit.length?'':`<section><b style="font-weight:600">Company</b><div class="sug">${CO.map((c,i)=>`<button data-a="setco" data-i="${i}">${c}</button>`).join('')}<button class="l">Other company</button></div>${q.tried&&!q.co?'<div class="err">Tap the company</div>':''}</section>`}
+ <section><label><b style="font-weight:600;display:block;margin-bottom:8px">${q.l?'Litres':'Rupees'} on the slip</b><span class="in ${q.l?'suf':'pre'}"><i>${q.l?'L':'₹'}</i><input class="left" inputmode="decimal" data-k="slip.rs" value="${com(q.rs||'')}"></span></label>${q.tried&&!(+q.rs>0)?'<div class="err">Type what the slip says</div>':''}<div class="row"><span class="g mu num">${+q.rs>0?(q.l?'= '+inr(q.rs*(q.ms?MS:HSD),2)+(q.ms?' petrol':' diesel'):'= '+met(q.rs/(q.ms?MS:HSD))+(q.ms?' L petrol':' L diesel')):''}</span><button class="l" data-a="unit">${q.l?'Type rupees':'Type litres'}</button></div></section>
+ <div class="seg"><button data-a="fh" aria-pressed="${!q.ms}">Diesel</button><button data-a="fm" aria-pressed="${!!q.ms}">Petrol</button></div>
+ <section>${f('Slip number','Next in the book','slipno',S.no).replace('inputmode="decimal"','inputmode="numeric"')}<div class="row" style="min-height:64px"><b class="g" style="font-weight:600">Shift</b><div class="seg" style="width:176px">${['A','B','C'].map(k=>`<button data-a="ssh" data-i="${k}" aria-pressed="${sh()===k}">${k}</button>`).join('')}</div></div></section></main>
+ <footer>${ok?'':`<span class="mu">Left: ${[q.v&&m.length>3?'':'vehicle',q.co||m.length<4||hit.length?'':'company',+q.rs>0?'':q.l?'litres':'rupees'].filter(Boolean).join(', ')}</span>`}<button class="b ${ok?'':'s'}" data-a="saveslip">Save, next slip</button></footer>`},
+end(){const c=cur(),left=[...(S.dip.h?[]:['diesel dip']),...(S.dip.m?[]:['petrol dip']),...(S.tanker===null?['tanker']:[]),...(c?['Shift '+c]:[])];return head('Finish the day','3 of 3 shifts done'.replace('3 of',(['A','B','C'].filter(k=>S.s[k].done).length)+' of'),'today')+`<main>
+ <section><h2>Tank dips, 24 Dec, 6 AM</h2><p class="mu">After Shift C. The next day starts from these.</p>${f('Diesel tank','23 Dec, 6 AM: 114.8 cm','dip.h',S.dip.h,'cm')}${f('Petrol tank','23 Dec, 6 AM: 89.2 cm','dip.m',S.dip.m,'cm')}${S.tried&&!(S.dip.h&&S.dip.m)?'<div class="err">Type both dips, like 46.4</div>':''}</section>
+ <section><h2 style="margin-bottom:8px">Did a tanker come on 23 Dec?</h2><div class="seg"><button data-a="tn" aria-pressed="${S.tanker===false}">No</button><button data-a="ty" aria-pressed="${S.tanker===true}">Yes, add it</button></div>${S.tried&&S.tanker===null?'<div class="err" style="margin-top:8px">Tap No or Yes</div>':''}</section>
+ ${c?`<div class="card"><b style="font-weight:600">Shift ${c} is not done yet</b><button class="b s m" data-go="meters:${c}">Open Shift ${c}</button></div>`:`<section><h2 style="margin-bottom:4px">Your day</h2>${[['Diesel',S.dip.h,114.8,125,'hs'],['Petrol',S.dip.m,89.2,129.3,'ms']].map(([t,d,o,q,z])=>{const met_=['A','B','C'].reduce((a,k)=>a+calc(k)[z],0),df=d?met_-(o-d)*q:null,lim=met_*.005,big=df!==null&&Math.abs(df)>met_*.1,c=df===null?['','Type the dip']:Math.abs(df)<=Math.max(lim,8)?['ok','Matched']:df<0?['da','Short −'+met(-df)+' L']:['wa','Excess +'+met(df)+' L'];return`<div style="border-bottom:1px solid var(--bd)"><div class="row" style="min-height:52px"><span class="g">${t}, tank and meters</span><span class="st ${c[0]}" ${df===null?'style="color:var(--t2);font-weight:400"':''}>${c[1]}</span></div>${big?`<div class="err" style="padding:8px 0">Big difference. Look at the ${t.toLowerCase()} dip again.</div>`:''}</div>`}).join('')}${['A','B','C'].map(k=>{const r=res(calc(k).diff);return`<button class="rowb" data-go="money:${k}"><span class="g">Shift ${k}, money</span><span class="st ${r[0]}">${r[1]}</span><span class="ch">›</span></button>`}).join('')}</section>`}<button class="l" data-a="more">${S.more?'Hide':'More: IOCL stock, not settled yet'}</button>${S.more?f('IOCL stock, diesel','Optional','x.a','','L')+f('Paytm not settled yet','Optional','x.b','','₹'):''}</main>
+ <footer>${left.length?`<span class="mu">Left: ${left.join(', ')}</span>`:''}<button class="b ${left.length?'s':''}" data-a="submit">Send to owner</button></footer>`}
+};
+const two=(i,k)=>`<div class="seg" style="flex:none"><button data-go="meters:${k}" ${i?'':'aria-current="step"'}>${mets(k).all?'✓ Meters':'1 Meters'}</button><button data-go="money:${k}" ${i?'aria-current="step"':''}>2 Money</button></div>`;
+const nav=i=>`<nav>${['Today','Slips','Tanker','Profile'].map((t,j)=>`<button aria-current="${i===j}">${t}</button>`).join('')}</nav>`;
+const fill=k=>{const s=S.s[k];N.forEach((n,i)=>{if(!s.close[i])s.close[i]=(open(k,i)+[120.5,86.25,410,512.4,14.2,9.6,61.35,33.1][i]).toFixed(2)});s.people=true};
+const app=document.getElementById('app');
+function go(t){const[v,k]=t.split(':');if(k)S.sh=k;S.v=v;S.more=false;if(v!=='slip'&&v!=='today')S.toast='';draw(true)}
+const KEY='ph-try-1';const keep=()=>{try{localStorage.setItem(KEY,JSON.stringify({s:S.s,dip:S.dip,tanker:S.tanker,sub:S.sub,no:S.no}))}catch(_){}};
+function draw(top){keep();const el=document.activeElement,k=el&&el.dataset&&el.dataset.k,pos=k&&el.selectionStart,m=app.querySelector('main'),y=m?m.scrollTop:0;app.innerHTML=views[S.v]();const nm=app.querySelector('main');nm.scrollTop=top?0:y;if(k&&!top){const e=app.querySelector(`[data-k="${k}"]`);if(e){e.focus({preventScroll:true});try{const end=el.value.length-pos,q=Math.max(0,e.value.length-end);e.setSelectionRange(q,q)}catch(_){}}}side()}
+app.addEventListener('input',e=>{const k=e.target.dataset.k;if(!k)return;const v=e.target.value.replace(/,/g,''),[a,b]=k.split('.');if(a==='close')v?S.s[S.sh].close[b]=v:delete S.s[S.sh].close[b];if(a==='pay')S.s[S.sh].pay[b]=v;if(a==='dip')S.dip[b]=v;if(a==='slipno')S.no=+v||S.no;if(a==='slip'){S.slip[b]=v;if(b==='v'){S.slip.picked=false;S.slip.co=null}S.toast=''}draw()});
+app.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset.k){const all=[...app.querySelectorAll('input')],n=all[all.indexOf(e.target)+1];if(n){n.focus();n.scrollIntoView({block:'center'})}}});
+app.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.go){S.toast=b.dataset.go==='today'?'':S.toast;return go(b.dataset.go)}const s=S.s[S.sh],q=S.slip,i=+b.dataset.i;
+ const A={people(){s.people=true},test1(){s.test=true},test0(){s.test=null},test2(){s.test='some'},tz(){s.tz=s.tz||{};s.tz[i]=!s.tz[i]},more(){S.more=!S.more},tomoney(){go('money:'+S.sh)},
+ done(){const x=calc(S.sh);if(!x.cash){S.tried=true;draw();return}s.done=true;const z=res(x.diff);if(z[0]==='ok'){go('today');S.toast='Shift '+S.sh+' done · Matched';draw()}else go('result:'+S.sh)},newslip(){S.slip={n:0,back:S.v==='money'?'money:'+S.sh:'today'};S.toast='';go('slip')},
+ veh(){q.v=VEH[i][0];q.co=VEH[i][1];q.picked=true;q.pick=false},co(){q.pick=true},ssh(){q.sh=b.dataset.i},fh(){q.ms=false},fm(){q.ms=true},setco(){q.co=CO[i];q.pick=false},unit(){q.l=!q.l;q.rs=''},
+ saveslip(){if(!q.v||!q.co||!(+q.rs>0)){q.tried=true;draw();return}const rs=q.l?q.rs*HSD:+q.rs;S.s[sh()].slips.push({no:S.no,co:q.co,v:q.v,rs});S.toast=`Slip ${S.no} saved in Shift ${sh()} · ${inr(rs)}`;S.no++;S.slip={n:(q.n||0)+1,back:q.back};go('slip');const v=app.querySelector('input');v&&v.focus()},
+ tn(){S.tanker=false},ty(){S.tanker=true},submit(){S.tried=true;if(!(S.dip.h&&S.dip.m)||S.tanker===null){draw();return}if(!cur()){S.sub=true;S.toast='';go('today')}}};
+ if(A[b.dataset.a]){A[b.dataset.a]();if(!['tomoney','done','newslip','saveslip','submit'].includes(b.dataset.a))draw()}});
+const J=[['Today, morning',()=>{go('today')}],['Shift: meters',()=>{go('meters:A')}],['Shift: money',()=>{fill('A');const x=calc('A');S.s.A.pay={cash:'',paytm:'33935',xp:'29460',tea:'40',food:'100'};S.s.A.pay.cash=(x.should-calc('A').rec).toFixed(0);go('money:A')}],['Shift: result',()=>{if(!S.s.A.pay.cash)J[2][1]();S.s.A.done=true;go('result:A')}],['Credit slip',()=>{S.slip={back:'today'};go('slip')}],['Finish the day',()=>{'ABC'.split('').forEach(k=>{fill(k);const s=S.s[k];if(!s.pay.cash){s.pay={paytm:'9985',tea:'60'};const x=calc(k);s.pay.cash=(x.should-x.rec-(k==='B'?250:0)).toFixed(0)}s.done=true});go('end')}]];
+function side(){document.getElementById('jump').innerHTML=J.map((j,i)=>`<button data-j="${i}" aria-current="${['today','meters','money','result','slip','end'][i]===S.v}">${j[0]}</button>`).join('')}
+document.getElementById('jump').onclick=e=>{const j=e.target.dataset.j;if(j)J[j][1]()};
+document.getElementById('theme').onclick=()=>{const d=document.documentElement;d.dataset.t=d.dataset.t==='dark'?'light':'dark'};
+if(matchMedia('(prefers-color-scheme:dark)').matches)document.documentElement.dataset.t='dark';
+try{Object.assign(S,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(_){}
+document.getElementById('fresh').onclick=()=>{try{localStorage.removeItem(KEY)}catch(_){}Object.assign(S,{s:{A:mk(),B:mk(),C:mk()},dip:{},tanker:null,sub:false,no:6301,slip:{},toast:''});go('today')};
+window.jumpTo=i=>J[i][1]();draw(true);
+</script>
+</body>
+</html>

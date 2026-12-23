@@ -4,7 +4,6 @@
   "description": "HSD-A sold nothing all day (flag). HSD-B sold 250 L vs a 100 L average over 3 days, more than 2× (flag). HSD-C sold 250 L but has only 2 days of history, so no spike check. HSD-D is not in use: no flag.",
   "input": {
     "businessDate": "2026-10-01",
-    "priceConfirmed": true,
     "prices": [
       {
         "product": "MS",

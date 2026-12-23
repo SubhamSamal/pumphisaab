@@ -4,7 +4,6 @@
   "description": "Slip 4471 typed twice today, and slip 4400 was already used on an earlier day.",
   "input": {
     "businessDate": "2026-10-01",
-    "priceConfirmed": true,
     "prices": [
       {
         "product": "MS",

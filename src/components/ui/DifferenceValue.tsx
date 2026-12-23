@@ -16,8 +16,8 @@ export type DifferenceValueProps = {
   unit: "rupees" | "litres";
   /** Litres only: Sold as per tank, to show the percentage. */
   percentOf?: DecimalInput;
-  /** `pill` for headlines and cards, `inline` inside rows. */
-  look?: "pill" | "inline";
+  /** `pill` for headlines and cards, `inline` inside rows, `big` when it is the whole answer of a screen. */
+  look?: "pill" | "inline" | "big";
   /** Hide the word ("Short"/"Excess") where space is tight, e.g. the dashboard's "−42 L". */
   hideWord?: boolean;
   /**
@@ -50,6 +50,16 @@ export function DifferenceValue({ value, unit, percentOf, look = "pill", hideWor
       <View className="flex-row items-center gap-4">
         <Icon name={s.icon} size="small" color={s.color} />
         <Text variant="number-inline" weight="600" tone={s.tone}>
+          {words}
+        </Text>
+      </View>
+    );
+  }
+  if (look === "big") {
+    return (
+      <View className={`min-h-[96px] flex-row flex-wrap content-center items-center justify-center gap-8 rounded-md border-1.5 px-16 py-16 ${s.box}`}>
+        <Icon name={s.icon} size="large" color={s.color} />
+        <Text variant="display" tone={s.tone}>
           {words}
         </Text>
       </View>

@@ -153,6 +153,7 @@ Full transcription: `docs/data/notebook/2026-09-15-transcription.md`. Comparison
 - **Cash carries small gaps between the two books:** about ₹8 most days and ₹200-400 mid-month, partly mistakes recovered days later (₹6.60, ₹30, ₹100, ₹200).
 - **Shift book figures can be confirmed by re-adding the page to its "Bal".** That caught misread figures that a day total alone hides.
 - Many photos are motion-blurred; contrast boosting does not recover them. Re-photographing is the only fix.
+- **Check the app's real contents before assuming the parallel run is happening (06 Nov):** the docs said managers carried on from 06 Oct, but the database held nothing after 05 Oct. A notebook gap is often a misreading: 5 of 11 flagged shift gaps were, and the summary book's slip and POS lines settled others.
 
 ## 5. Product learnings (from the design walkthrough and PRD review)
 - **The owner reads trends as pictures first (21 Oct):** a day-by-day list is "raw data, not a trend". Show a chart of the whole period, then the tapped day's details, with the raw list folded away.
@@ -223,6 +224,13 @@ Full transcription: `docs/data/notebook/2026-09-15-transcription.md`. Comparison
 - **Any form with a Save button must keep a draft** (owner, 28 Sep): the pump manager gets interrupted (a customer, a call) and presses Back. Use `useDraftLoad` / `useKeepDraft` (`src/features/day/useDraft.ts`) on every new Save-button form, and call `discardDraft()` after Save and Remove.
 - **The owner's Android dev server may already be running on port 8082**; the browser preview can reuse it (`localhost:8082/gallery`).
 - **Accounts:** GitHub `SubhamSamal/pumphisaab` (public), Expo/EAS `@pumphisaab/pumphisaab` (personal account `pumphisaab`), Supabase `pumphisaab` (Mumbai).
+
+- **An alert built from "amount before and after" misses moves (23 Dec):** a slip moved to another shift, or a test moved to another nozzle, changes the result with no amount changed. When adding a day table or column, ask "what else changes the result?" and add it to `private.alert_values`, with a test.
+- **A box being typed in is not the same as a box that is finished** (D130, 23 Dec). Going to the background must not send the open box: "690" on the way to "690817.87" would reach the owner as a real number. `useTyped` keeps it on the phone and sends it only when the box or the screen is left.
+- **"Shift done" must write what's on screen, not what the last load said.** The old version filled ₹0 for every payment missing from the loaded data, so a Paytm total saved a moment before could be overwritten with ₹0. Now all payments go in one write, as typed.
+- **A database trigger that adds rows breaks plain inserts of the same row.** The dip copy (migration 20) makes tomorrow's opening row before anyone opens it; the app is safe because it saves with "insert or update", tests and one-off SQL files must do the same (`on conflict (day_id, tank_id, reading_type) do update`).
+- **A failed refresh is not a failed load** (critic, 23 Dec). React Query keeps the old data but sets `error` when a refetch fails, so `query.error` alone closed the form every time the internet dropped. Use `loadError()` (`src/lib/loadError.ts`).
+- **Never send `version` in an "insert or update"**: the insert trigger sets it to 1 first, so every row changed before was refused as "Someone else changed this". Box saves go one after the other (`makeSender`), and the latest wins (D71).
 
 ## 7. How we work (process learnings)
 - **Since 01 Oct the app is live with managers: every change goes Preview → owner checks → production, over the air** (`APP_VARIANT` must be set on `eas update`, or the update carries the wrong app name/variant). A database change is a migration the owner pastes **before** the update that needs it. Only new phone-side code (push notifications, a new native library) needs a new APK and a reinstall.

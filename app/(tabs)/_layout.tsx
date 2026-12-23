@@ -25,7 +25,7 @@ export default function TabsLayout() {
       }}
     >
       <Tabs.Screen name="index" options={{ title: "Today" }} />
-      <Tabs.Screen name="sales" options={{ title: "Sales" }} />
+      <Tabs.Screen name="slips" options={{ title: "Slips" }} />
       <Tabs.Screen name="tanker" options={{ title: "Tanker" }} />
       {/* Owner only: hidden from managers and not reachable by URL. */}
       <Tabs.Screen name="dashboard" options={{ title: "Dashboard", href: role === "owner" ? undefined : null }} />

@@ -41,6 +41,7 @@ import { useDraftLoad, useKeepDraft } from "@/features/day/useDraft";
 import { useMembership } from "@/features/session/SessionProvider";
 import { track } from "@/lib/analytics";
 import { Decimal } from "@/lib/decimal";
+import { loadError } from "@/lib/loadError";
 import { draftKey } from "@/lib/drafts";
 import { formSaveError } from "@/lib/outbox";
 import { fmtDate } from "@/lib/format";
@@ -61,18 +62,18 @@ export default function ExpenseScreen() {
   const me = useMembership();
   const router = useRouter();
   const wide = useIsWide();
-  const { date, id } = useLocalSearchParams<{ date: string; id?: string }>();
+  const { date, id, code, typeId } = useLocalSearchParams<{ date: string; id?: string; code?: string; typeId?: string }>();
   const setup = useDaySetup(me.pump.id);
   const day = useDay(me.pump.id, date);
   const shifts = useShiftData(day.data?.id);
   const expenses = useExpenses(day.data?.id);
   const salesSetup = useSalesSetup(me.pump.id);
   // What was typed but not saved yet stays on the phone (D67).
-  const keyOfDraft = draftKey("expense", me.pump.id, date ?? "", id ?? "new");
+  const keyOfDraft = draftKey("expense", me.pump.id, date ?? "", id ?? `new${code ?? ""}${typeId ?? ""}`);
   const drafts = useDraftLoad<ExpenseDraft>(keyOfDraft);
   const [formNo, setFormNo] = useState(0);
 
-  const failed = setup.error ?? day.error ?? shifts.error ?? expenses.error ?? salesSetup.error;
+  const failed = loadError(setup, day, shifts, expenses, salesSetup);
   const ready = setup.data && day.data && shifts.data && expenses.data && salesSetup.data && drafts.loaded;
   const existing = id ? expenses.data?.find((e) => e.id === id) : undefined;
 
@@ -110,6 +111,8 @@ export default function ExpenseScreen() {
           shifts={shifts.data.shifts}
           salesSetup={salesSetup.data}
           existing={existing}
+          startType={typeId ?? null}
+          startFrom={code ? (`SHIFT_${code}` as PaidFrom) : undefined}
           onDone={() => router.back()}
         />
       )}
@@ -129,6 +132,8 @@ function ExpenseForm({
   shifts,
   salesSetup,
   existing,
+  startType,
+  startFrom,
   onDone,
 }: {
   draftKey: string;
@@ -140,6 +145,9 @@ function ExpenseForm({
   shifts: Shift[];
   salesSetup: SalesSetup;
   existing?: ExpenseRow;
+  /** Opened from a shift: its drawer, and the type tapped there. */
+  startType: string | null;
+  startFrom?: PaidFrom;
   onDone: () => void;
 }) {
   const save = useSaveExpense(pumpId, day.id);
@@ -147,13 +155,13 @@ function ExpenseForm({
   const addType = useAddExpenseType(pumpId);
   const [added, setAdded] = useState<ExpenseType[]>([]);
   const locked = day.isLocked;
-  // The expense as saved (or empty); a draft from the phone goes on top of it. Paid from starts on the shift running now.
+  // The expense as saved (or empty); a draft from the phone goes on top of it. Paid from starts on the shift it was opened from, else the one running now.
   const [base] = useState<ExpenseDraft>(() => ({
     expenseId: existing?.id ?? newId(),
-    typeId: existing?.typeId ?? null,
+    typeId: existing?.typeId ?? startType,
     description: existing?.description ?? "",
     amount: existing ? existing.amount.replace(/\.00$/, "") : "",
-    paidFrom: existing?.paidFrom ?? shiftNow(shifts, Date.now()),
+    paidFrom: existing?.paidFrom ?? startFrom ?? shiftNow(shifts, Date.now()),
     customerId: existing?.customerId ?? null,
   }));
   const start = draft ?? base;
@@ -232,7 +240,7 @@ function ExpenseForm({
 
         <NamePicker
           label="What for"
-          placeholder="Type what it was for (Tiffin, Salary…)"
+          placeholder="e.g. Salary"
           addWord="type"
           items={types}
           value={typeId}

@@ -1,3 +1,9 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/* Web: the box around a typing box shows the focus; the browser's own ring would be a second one. */
+input:focus,
+textarea:focus {
+  outline: none;
+}
